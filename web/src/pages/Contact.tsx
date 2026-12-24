@@ -117,10 +117,10 @@ export default function Contact() {
         <Reveal delay={0.15}>
           <div className="space-y-5">
             {[
-              { icon: MapPin, title: "Studio", text: "2nd Floor, 14 Design District, Indiranagar, Bengaluru 560038" },
-              { icon: Phone, title: "Phone", text: "+91 98765 43210 · Mon–Sat, 10am–7pm" },
-              { icon: Mail, title: "Email", text: "hello@sharmainterior.com" },
-              { icon: Clock, title: "Consultations", text: "Free 30-min site visits available across Bengaluru" },
+              { icon: MapPin, title: "Studio", text: "Sharma Interior, Flat 1403, Greentech Residency, Dharapur, Guwahati, Assam 781017" },
+              { icon: Phone, title: "Phone", text: "+91 98649 07430 · Mon–Sat, 10am–7pm" },
+              { icon: Mail, title: "Email", text: "sharmainterior@gmail.com" },
+              { icon: Clock, title: "Service Area", text: "Assam · Meghalaya · Arunachal" },
             ].map((c) => (
               <div key={c.title} className="flex gap-4 rounded-2xl border border-white/8 bg-coal/40 p-6">
                 <div className="shrink-0 w-11 h-11 rounded-xl bg-gold/10 border border-gold/20 flex items-center justify-center text-gold">
@@ -136,7 +136,7 @@ export default function Contact() {
             <div className="rounded-2xl overflow-hidden h-56 mt-4">
               <iframe
                 title="Studio location"
-                src="https://www.google.com/maps?q=Indiranagar+Bengaluru&output=embed"
+                src="https://www.google.com/maps?q=Greentech+Residency+Dharapur+Guwahati&output=embed"
                 className="h-full w-full border-0 grayscale-[30%]"
                 loading="lazy"
               />

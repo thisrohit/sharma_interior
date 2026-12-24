@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { motion, useScroll, useTransform } from "framer-motion";
-import { ArrowRight, ArrowDown, Sparkles, Ruler, ShieldCheck, Leaf } from "lucide-react";
+import { ArrowRight, ArrowDown, Sparkles, Ruler, ShieldCheck, Leaf, Users } from "lucide-react";
 import { api, type Project } from "../lib/api";
 import { ProjectCard } from "../components/ProjectCard";
 import { SectionHeading } from "../components/SectionHeading";
@@ -12,12 +12,27 @@ const HERO_IMG =
   "https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?w=2000&q=80";
 
 const SERVICES_STRIP = [
-  "Interior Design",
+  "Living Rooms & Bedrooms",
+  "Balconies & Studies",
   "Modular Kitchens",
-  "False Ceilings",
-  "Wardrobes & Storage",
-  "Home Renovation",
-  "Commercial Fit-outs",
+  "Office Spaces",
+  "Car Showrooms",
+  "Retail Showrooms",
+  "Home Renovations",
+  "Full Home Interiors",
+];
+
+const COMPLETED_AREAS = [
+  "Greentech Residency, Dharapur",
+  "Proptech Heights",
+  "Maligaon",
+  "Geetanagar",
+  "Zoo Road",
+  "Kahilipara",
+  "Boragaon",
+  "Tihu",
+  "Bijaynagar",
+  "Mirza",
 ];
 
 const PROCESS = [
@@ -40,30 +55,35 @@ const PROCESS = [
 
 const TESTIMONIALS = [
   {
-    quote: "Sharma Interior turned our cramped 3BHK into something we never thought possible. The attention to detail is unreal.",
-    name: "Ananya & Vikram",
-    role: "The Ivory Villa",
+    quote: "Sharma Interior turned our 3BHK at Greentech Residency into something we never imagined. Every room feels like it was always meant to be this way.",
+    name: "Ananya & Vikram Das",
+    role: "Greentech Residency, Dharapur",
   },
   {
-    quote: "Our café's Instagram is basically their portfolio. Footfall doubled within two months of opening.",
+    quote: "Our café's Instagram is basically their portfolio. Footfall doubled within two months of opening — the space does the marketing.",
     name: "Rohan Mehta",
-    role: "Olive Branch Café",
+    role: "Specialty Café, Uzan Bazar",
   },
   {
-    quote: "On time, on budget, and the site updates kept us in the loop every single week. Rare to find.",
+    quote: "On time, on budget, and the weekly site updates kept us in the loop every single week. Rare to find a team this honest.",
     name: "Priya Sharma",
-    role: "Serene Spaces Penthouse",
+    role: "Maligaon, Guwahati",
   },
 ];
 
 export default function Home() {
   const [featured, setFeatured] = useState<Project[]>([]);
+  const [recent, setRecent] = useState<Project[]>([]);
   const { scrollY } = useScroll();
   const heroY = useTransform(scrollY, [0, 800], [0, 200]);
   const heroOpacity = useTransform(scrollY, [0, 500], [1, 0.3]);
 
   useEffect(() => {
     api.getFeaturedProjects().then(setFeatured).catch(() => {});
+    api
+      .getProjects()
+      .then((all) => setRecent(all.filter((p) => p.status !== "ongoing").slice(0, 8)))
+      .catch(() => {});
   }, []);
 
   return (
@@ -82,7 +102,7 @@ export default function Home() {
             transition={{ duration: 1, delay: 0.2, ease: [0.22, 1, 0.36, 1] }}
           >
             <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.4em] text-gold">
-              <Sparkles size={14} /> Interior Design Studio — Bengaluru
+              <Sparkles size={14} /> Interior Design Studio — Guwahati, Assam
             </p>
             <h1 className="mt-6 font-display text-5xl sm:text-7xl lg:text-8xl leading-[0.95] text-cream text-balance">
               Spaces that
@@ -90,8 +110,9 @@ export default function Home() {
               <span className="gold-text italic">breathe luxury.</span>
             </h1>
             <p className="mt-6 max-w-xl text-sand/80 text-lg leading-relaxed">
-              From family villas to flagship cafés, Sharma Interior designs, builds and delivers
-              interiors with obsessive craft and zero drama.
+              For over 30 years, Sharma Interior has crafted homes, kitchens and workplaces
+              across Assam, Meghalaya and Arunachal Pradesh — design, execution and styling
+              under one roof.
             </p>
             <div className="mt-10 flex flex-wrap gap-4">
               <Link to="/portfolio" className="btn-gold">
@@ -128,7 +149,7 @@ export default function Home() {
           <SectionHeading
             align="left"
             eyebrow="Selected Work"
-            title={<>Recent projects, <span className="gold-text italic">real stories.</span></>}
+            title={<>Work that <span className="gold-text italic">speaks for itself.</span></>}
           />
           <Reveal delay={0.15}>
             <Link to="/portfolio" className="btn-ghost">
@@ -141,6 +162,34 @@ export default function Home() {
           {featured.map((p, i) => (
             <ProjectCard key={p.id} project={p} index={i} />
           ))}
+        </div>
+      </section>
+
+      {/* RECENTLY COMPLETED */}
+      <section className="border-y border-white/5 bg-coal/30">
+        <div className="mx-auto max-w-7xl px-6 py-28">
+          <SectionHeading
+            eyebrow="Recently Completed"
+            title={<>1000+ interiors delivered.<br /><span className="gold-text italic">Across every corner of the city.</span></>}
+            subtitle="From full-home makeovers in Greentech Residency and Proptech Heights to single-room revamps in Maligaon, Geetanagar, Zoo Road and beyond."
+          />
+
+          <Reveal delay={0.15} className="mt-10 flex flex-wrap justify-center gap-2.5">
+            {COMPLETED_AREAS.map((area) => (
+              <span
+                key={area}
+                className="px-4 py-1.5 rounded-full border border-gold/20 bg-gold/5 text-xs font-medium text-sand/80"
+              >
+                {area}
+              </span>
+            ))}
+          </Reveal>
+
+          <div className="mt-14 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+            {recent.map((p, i) => (
+              <ProjectCard key={p.id} project={p} index={i} />
+            ))}
+          </div>
         </div>
       </section>
 
@@ -181,8 +230,8 @@ export default function Home() {
               <div className="absolute inset-0 bg-gradient-to-t from-ink/80 to-transparent" />
               <div className="absolute bottom-6 left-6 right-6 flex gap-8">
                 {[
-                  { icon: Ruler, label: "120+", sub: "Projects Delivered" },
-                  { icon: ShieldCheck, label: "10 yrs", sub: "Of Craft" },
+                  { icon: Ruler, label: "1000+", sub: "Projects Delivered" },
+                  { icon: ShieldCheck, label: "30+ yrs", sub: "Of Craft" },
                 ].map(({ icon: Icon, label, sub }) => (
                   <div key={sub} className="flex items-center gap-3">
                     <Icon className="text-gold" size={22} />
@@ -205,9 +254,14 @@ export default function Home() {
             <div className="mt-10 space-y-8">
               {[
                 {
-                  icon: Leaf,
-                  title: "Sustainable materials",
-                  text: "We specify finishes and hardware that look premium and last decades — not just for the photo.",
+                  icon: ShieldCheck,
+                  title: "Trust matters — we build it once",
+                  text: "Your home is built once and lived in for decades. We treat every project like our own family's — no shortcuts, no compromises.",
+                },
+                {
+                  icon: Users,
+                  title: "500+ skilled hands on deck",
+                  text: "A dedicated workforce of carpenters, electricians, painters and finishers — mobilised fast, supervised closely, and finished on time.",
                 },
                 {
                   icon: Ruler,
@@ -215,9 +269,9 @@ export default function Home() {
                   text: "In-house execution team with a QC checklist on every visit. What you approve is what you get.",
                 },
                 {
-                  icon: ShieldCheck,
-                  title: "Transparent pricing",
-                  text: "Fixed quotations, milestone-based billing and weekly photo updates. No surprise invoices.",
+                  icon: Leaf,
+                  title: "Sustainable materials & transparent pricing",
+                  text: "Premium finishes that last decades, fixed quotations, milestone billing and weekly photo updates. No surprise invoices.",
                 },
               ].map((f, i) => (
                 <Reveal key={f.title} delay={i * 0.1}>
@@ -239,10 +293,10 @@ export default function Home() {
         {/* counters */}
         <div className="mt-24 grid grid-cols-2 md:grid-cols-4 gap-8 border-t border-white/5 pt-14">
           {[
-            { to: 120, suffix: "+", label: "Projects Completed" },
+            { to: 1000, suffix: "+", label: "Projects Completed" },
             { to: 98, suffix: "%", label: "Client Satisfaction" },
-            { to: 12, suffix: " yrs", label: "In Business" },
-            { to: 40, suffix: "+", label: "Design Awards" },
+            { to: 30, suffix: "+", label: "Years of Craft" },
+            { to: 500, suffix: "+", label: "Skilled Workforce" },
           ].map((s, i) => (
             <Reveal key={s.label} delay={i * 0.08} className="text-center">
               <p className="font-display text-5xl gold-text">
