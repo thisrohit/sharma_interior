@@ -5,8 +5,8 @@ import type { Project } from "../lib/api";
 
 const CATEGORY_LABELS: Record<string, string> = {
   residential: "Residential",
+  kitchen: "Kitchen",
   commercial: "Commercial",
-  modular: "Modular",
   renovation: "Renovation",
 };
 
@@ -33,7 +33,7 @@ export function ProjectCard({ project, index = 0 }: { project: Project; index?: 
           <div className="absolute inset-0 bg-gradient-to-t from-ink/90 via-ink/10 to-transparent" />
           <div className="absolute top-4 left-4">
             <span className="text-[11px] font-semibold uppercase tracking-[0.2em] px-3 py-1.5 rounded-full bg-ink/60 backdrop-blur-md border border-white/10 text-gold">
-              {CATEGORY_LABELS[project.category] ?? project.category}
+              {project.space_type ?? CATEGORY_LABELS[project.category] ?? project.category}
             </span>
           </div>
           <div className="absolute bottom-4 right-4 w-11 h-11 rounded-full bg-gold text-ink flex items-center justify-center opacity-0 translate-y-3 group-hover:opacity-100 group-hover:translate-y-0 transition-all duration-300">
@@ -47,6 +47,9 @@ export function ProjectCard({ project, index = 0 }: { project: Project; index?: 
               <p className="mt-1 flex items-center gap-1.5 text-xs text-sand/70">
                 <MapPin size={12} /> {project.location}
               </p>
+            )}
+            {project.status === "ongoing" && (
+              <p className="mt-1 text-[10px] font-semibold uppercase tracking-wider text-gold">● On site now</p>
             )}
           </div>
         </div>

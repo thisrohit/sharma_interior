@@ -47,9 +47,9 @@ export function Footer() {
         <div>
           <h4 className="text-xs font-semibold uppercase tracking-[0.3em] text-gold mb-5">Get in touch</h4>
           <ul className="space-y-3 text-sm text-sand/70">
-            <li className="flex items-center gap-3"><Phone size={14} className="text-gold" /> +91 98765 43210</li>
-            <li className="flex items-center gap-3"><Mail size={14} className="text-gold" /> hello@sharmainterior.com</li>
-            <li className="flex items-center gap-3"><MapPin size={14} className="text-gold" /> Indiranagar, Bengaluru</li>
+            <li className="flex items-center gap-3"><Phone size={14} className="text-gold" /> +91 98649 07430</li>
+            <li className="flex items-center gap-3"><Mail size={14} className="text-gold" /> sharmainterior@gmail.com</li>
+            <li className="flex items-center gap-3"><MapPin size={14} className="text-gold" /> Flat 1403, Greentech Residency, Dharapur, Guwahati</li>
           </ul>
         </div>
       </div>

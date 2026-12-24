@@ -3,6 +3,14 @@ import { Link, useParams } from "react-router-dom";
 import { motion } from "framer-motion";
 import { ArrowLeft, MapPin, CheckCircle2, Clock, Loader2 } from "lucide-react";
 import { api, type ProjectDetail } from "../lib/api";
+import { TestimonialCarousel } from "../components/TestimonialCarousel";
+
+const CATEGORY_LABELS: Record<string, string> = {
+  residential: "Residential",
+  kitchen: "Kitchen",
+  commercial: "Commercial",
+  renovation: "Renovation",
+};
 
 const STATUS_META: Record<string, { icon: typeof Clock; label: string; cls: string }> = {
   planned: { icon: Clock, label: "Planned", cls: "text-sand/60" },
@@ -60,7 +68,7 @@ export default function ProjectDetailPage() {
           ))}
           <div className="absolute top-5 left-5">
             <span className="text-[11px] font-semibold uppercase tracking-[0.2em] px-3 py-1.5 rounded-full bg-ink/60 backdrop-blur-md border border-white/10 text-gold">
-              {project.category}
+              {project.space_type ?? CATEGORY_LABELS[project.category] ?? project.category}
             </span>
           </div>
         </div>
@@ -130,6 +138,11 @@ export default function ProjectDetailPage() {
               <Link to="/signup" className="btn-ghost w-full mt-3">Client Portal</Link>
             </div>
           </aside>
+        </div>
+
+        {/* Testimonials */}
+        <div className="mt-20">
+          <TestimonialCarousel />
         </div>
       </div>
     </div>
