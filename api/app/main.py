@@ -26,6 +26,21 @@ app.include_router(dashboard.router)
 app.include_router(admin.router)
 
 
+@app.on_event("startup")
+def _auto_seed():
+    """Populate demo data on first boot (no-op if DB already has content)."""
+    import logging
+
+    log = logging.getLogger("sharma.seed")
+    try:
+        from seed import main as seed_main
+
+        seed_main()
+        log.info("seed check complete")
+    except Exception as exc:  # never block startup on seed failure
+        log.warning("auto-seed skipped: %s", exc)
+
+
 @app.get("/api/health")
 def health():
     return {"status": "ok"}
