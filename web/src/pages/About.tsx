@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Link } from "react-router-dom";
 import { Award, Users, HeartHandshake, ArrowRight } from "lucide-react";
 import { SectionHeading } from "../components/SectionHeading";
@@ -22,12 +23,24 @@ const VALUES = [
   },
 ];
 
-const TEAM = [
-  { name: "Arjun Sharma", role: "Founder & Principal Designer", img: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=400&q=80" },
-  { name: "Meera Krishnan", role: "Head of Interiors", img: "https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=400&q=80" },
-  { name: "Kabir Anand", role: "Execution Lead", img: "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=400&q=80" },
-  { name: "Sana Qureshi", role: "Styling & Finishes", img: "https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=400&q=80" },
-];
+function FounderPhoto() {
+  const [failed, setFailed] = useState(false);
+  if (failed) {
+    return (
+      <div className="h-full w-full flex items-center justify-center bg-gradient-to-br from-smoke to-coal">
+        <span className="font-display text-8xl text-gold/30">AS</span>
+      </div>
+    );
+  }
+  return (
+    <img
+      src="/team/arun-sharma.jpg"
+      alt="Arun Sharma, Founder & Principal Designer"
+      onError={() => setFailed(true)}
+      className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
+    />
+  );
+}
 
 export default function About() {
   return (
@@ -39,17 +52,19 @@ export default function About() {
             <SectionHeading
               align="left"
               eyebrow="Our Studio"
-              title={<>Born in Bengaluru.<br /><span className="gold-text italic">Raised on details.</span></>}
+              title={<>Born in Guwahati.<br /><span className="gold-text italic">Raised on details.</span></>}
             />
             <div className="mt-8 space-y-5 text-sand/80 leading-relaxed">
               <p>
-                Sharma Interior started in 2014 with a single belief: most interior companies sell
-                you a look, but forget to build a life around it. We do both.
+                Sharma Interior was founded by Arun Sharma over three decades ago with a single
+                belief: most interior companies sell you a look, but forget to build a life
+                around it. We do both.
               </p>
               <p>
-                Today our 25-person studio handles everything from a single modular kitchen to
-                full commercial fit-outs — always with the same obsession: materials that age
-                gracefully, joins that disappear, and spaces that feel inevitable.
+                Today our studio handles everything from a single modular kitchen to full
+                commercial fit-outs — across Guwahati, Assam, Meghalaya and Arunachal Pradesh —
+                always with the same obsession: materials that age gracefully, joins that
+                disappear, and spaces that feel inevitable.
               </p>
             </div>
             <Link to="/contact" className="btn-gold mt-10">Work With Us <ArrowRight size={16} /></Link>
@@ -65,7 +80,7 @@ export default function About() {
                 />
               </div>
               <div className="absolute -bottom-8 -left-8 hidden md:block rounded-2xl bg-gold text-ink px-8 py-6 shadow-2xl">
-                <p className="font-display text-4xl"><Counter to={12} suffix="+" /></p>
+                <p className="font-display text-4xl"><Counter to={30} suffix="+" /></p>
                 <p className="text-xs font-semibold uppercase tracking-wider mt-1">Years of Craft</p>
               </div>
             </div>
@@ -89,26 +104,52 @@ export default function About() {
         </div>
       </div>
 
-      {/* Team */}
+      {/* Founder */}
       <div className="mx-auto max-w-7xl px-6 mt-32">
-        <SectionHeading eyebrow="The People" title={<>The minds behind <span className="gold-text italic">the magic.</span></>} />
-        <div className="mt-14 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
-          {TEAM.map((m, i) => (
-            <Reveal key={m.name} delay={i * 0.1}>
-              <div className="group">
-                <div className="rounded-2xl overflow-hidden aspect-[3/4] bg-coal">
-                  <img
-                    src={m.img}
-                    alt={m.name}
-                    loading="lazy"
-                    className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
-                  />
-                </div>
-                <h4 className="mt-4 font-display text-lg text-cream">{m.name}</h4>
-                <p className="text-xs text-gold/80 uppercase tracking-wider">{m.role}</p>
+        <SectionHeading eyebrow="The Founder" title={<>The mind behind <span className="gold-text italic">the magic.</span></>} />
+        <div className="mt-14 grid gap-12 lg:grid-cols-2 items-center">
+          <Reveal>
+            <div className="group relative rounded-3xl overflow-hidden aspect-[4/5] bg-coal max-w-md mx-auto lg:mx-0 w-full">
+              <FounderPhoto />
+              <div className="absolute inset-0 bg-gradient-to-t from-ink/70 via-transparent to-transparent" />
+              <div className="absolute bottom-6 left-6">
+                <p className="font-display text-3xl text-cream">Arun Sharma</p>
+                <p className="text-xs text-gold uppercase tracking-[0.25em] mt-1">Founder & Principal Designer</p>
               </div>
-            </Reveal>
-          ))}
+            </div>
+          </Reveal>
+
+          <Reveal delay={0.15}>
+            <div className="space-y-5 text-sand/80 leading-relaxed">
+              <p>
+                In 1995, Arun Sharma didn't start with a showroom — he started on site, as a
+                carpenter. He learned the trade the hard way: identifying the right material
+                for every surface, and getting edge and corner joins so precise they never
+                chip, never snag, never hurt a hand.
+              </p>
+              <p>
+                Over three decades he mastered colour contrast, modular design, and the clean
+                glass-and-steel language of corporate offices. That same obsession with the
+                detail you touch — the corner, the edge, the join — is why Sharma Interior's
+                work still looks brand-new years after handover.
+              </p>
+              <p className="text-cream font-medium">
+                "A home is built once. It should be built right — every single time."
+              </p>
+            </div>
+            <div className="mt-8 flex flex-wrap gap-3">
+              {[
+                { label: "Est. 1995", sub: "Started as a carpenter" },
+                { label: "1000+", sub: "Projects delivered" },
+                { label: "30+ yrs", sub: "Of hands-on craft" },
+              ].map((s) => (
+                <div key={s.label} className="rounded-xl border border-gold/20 bg-gold/5 px-5 py-3">
+                  <p className="font-display text-xl gold-text">{s.label}</p>
+                  <p className="text-[11px] text-sand/60">{s.sub}</p>
+                </div>
+              ))}
+            </div>
+          </Reveal>
         </div>
       </div>
     </div>

@@ -7,8 +7,8 @@ import { Reveal } from "../components/Reveal";
 const FILTERS = [
   { key: "all", label: "All Work" },
   { key: "residential", label: "Residential" },
+  { key: "kitchen", label: "Kitchens" },
   { key: "commercial", label: "Commercial" },
-  { key: "modular", label: "Modular" },
   { key: "renovation", label: "Renovation" },
 ];
 
@@ -33,7 +33,7 @@ export default function Portfolio() {
       <SectionHeading
         eyebrow="Portfolio"
         title={<>Spaces we've <span className="gold-text italic">made ours.</span></>}
-        subtitle="Every project below is a real space, delivered end-to-end by our in-house team."
+        subtitle="Living rooms, kitchens, offices and showrooms across Assam, Meghalaya and Arunachal — every space delivered end-to-end by our in-house team."
       />
 
       <Reveal delay={0.15} className="mt-10 flex flex-wrap gap-3 justify-center">

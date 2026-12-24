@@ -23,6 +23,8 @@ export interface Project {
   title: string;
   slug: string;
   category: string;
+  space_type?: string | null;
+  status?: string;
   description: string;
   location: string | null;
   images: string[];
@@ -44,6 +46,15 @@ export interface Booking {
   created_at: string;
   service: Service | null;
   updates: { id: number; title: string; description: string; status: string; created_at: string }[];
+}
+
+export interface Testimonial {
+  id: number;
+  name: string;
+  flat_detail: string;
+  rating: number;
+  text: string;
+  created_at: string;
 }
 
 export interface DashboardSummary {
@@ -87,6 +98,9 @@ export const api = {
   getServices: () => request<Service[]>("/services"),
   createEnquiry: (data: { name: string; email: string; phone?: string; service_id?: number | null; message: string }) =>
     request("/enquiries", { method: "POST", body: JSON.stringify(data) }),
+  getTestimonials: () => request<Testimonial[]>("/testimonials"),
+  createTestimonial: (data: { name: string; flat_detail: string; rating: number; text: string }) =>
+    request<Testimonial>("/testimonials", { method: "POST", body: JSON.stringify(data) }),
 
   // auth
   signup: (data: { name: string; email: string; password: string; phone?: string }) =>

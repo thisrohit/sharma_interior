@@ -44,7 +44,9 @@ class Project(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     title: Mapped[str] = mapped_column(String(200))
     slug: Mapped[str] = mapped_column(String(220), unique=True)
-    category: Mapped[str] = mapped_column(String(60))  # residential | commercial | modular | renovation
+    category: Mapped[str] = mapped_column(String(60))  # residential | kitchen | commercial | renovation
+    space_type: Mapped[str | None] = mapped_column(String(80), nullable=True)  # living room, L-shaped kitchen, office...
+    status: Mapped[str] = mapped_column(String(20), default="completed")  # completed | ongoing
     description: Mapped[str] = mapped_column(Text)
     location: Mapped[str | None] = mapped_column(String(160), nullable=True)
     images: Mapped[list] = mapped_column(JSON, default=list)
@@ -65,6 +67,17 @@ class ProjectUpdate(Base):
     created_at: Mapped[dt.datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 
     project: Mapped[Project] = relationship(back_populates="updates")
+
+
+class Testimonial(Base):
+    __tablename__ = "testimonials"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str] = mapped_column(String(120))
+    flat_detail: Mapped[str] = mapped_column(String(200))  # e.g. "Greentech Residency, Flat 1403"
+    rating: Mapped[int] = mapped_column(Integer, default=5)
+    text: Mapped[str] = mapped_column(Text)
+    created_at: Mapped[dt.datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 
 
 class Enquiry(Base):

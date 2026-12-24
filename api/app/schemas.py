@@ -44,6 +44,8 @@ class ProjectOut(BaseModel):
     title: str
     slug: str
     category: str
+    space_type: str | None = None
+    status: str = "completed"
     description: str
     location: str | None = None
     images: list[str]
@@ -78,6 +80,21 @@ class ServiceOut(BaseModel):
     description: str
     icon: str | None = None
     price_range: str | None = None
+
+    model_config = {"from_attributes": True}
+
+
+# ---------- Testimonials ----------
+class TestimonialIn(BaseModel):
+    name: str
+    flat_detail: str
+    rating: int = 5
+    text: str
+
+
+class TestimonialOut(TestimonialIn):
+    id: int
+    created_at: dt.datetime
 
     model_config = {"from_attributes": True}
 
