@@ -1,0 +1,106 @@
+const API_BASE = "/api";
+
+export interface User {
+  id: number;
+  name: string;
+  email: string;
+  phone: string | null;
+  role: string;
+  created_at: string;
+}
+
+export interface Service {
+  id: number;
+  name: string;
+  slug: string;
+  description: string;
+  icon: string | null;
+  price_range: string | null;
+}
+
+export interface Project {
+  id: number;
+  title: string;
+  slug: string;
+  category: string;
+  description: string;
+  location: string | null;
+  images: string[];
+  featured: boolean;
+  created_at: string;
+}
+
+export interface ProjectDetail extends Project {
+  updates: { id: number; title: string; description: string; status: string; created_at: string }[];
+}
+
+export interface Booking {
+  id: number;
+  user_id: number;
+  service_id: number;
+  preferred_date: string | null;
+  details: string | null;
+  status: string;
+  created_at: string;
+  service: Service | null;
+  updates: { id: number; title: string; description: string; status: string; created_at: string }[];
+}
+
+export interface DashboardSummary {
+  total_bookings: number;
+  active_bookings: number;
+  completed_bookings: number;
+  recent_bookings: Booking[];
+}
+
+const TOKEN_KEY = "sharma_token";
+
+export function getToken(): string | null {
+  return localStorage.getItem(TOKEN_KEY);
+}
+
+export function setToken(token: string | null) {
+  if (token) localStorage.setItem(TOKEN_KEY, token);
+  else localStorage.removeItem(TOKEN_KEY);
+}
+
+async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
+  const headers: Record<string, string> = { "Content-Type": "application/json" };
+  const token = getToken();
+  if (token) headers["Authorization"] = `Bearer ${token}`;
+
+  const res = await fetch(`${API_BASE}${path}`, { ...options, headers });
+  if (!res.ok) {
+    const body = await res.json().catch(() => ({}));
+    throw new Error(body.detail || `Request failed (${res.status})`);
+  }
+  if (res.status === 204) return undefined as T;
+  return res.json();
+}
+
+export const api = {
+  // public
+  getProjects: (category?: string) =>
+    request<Project[]>(`/projects${category ? `?category=${category}` : ""}`),
+  getFeaturedProjects: () => request<Project[]>("/projects/featured"),
+  getProject: (slug: string) => request<ProjectDetail>(`/projects/${slug}`),
+  getServices: () => request<Service[]>("/services"),
+  createEnquiry: (data: { name: string; email: string; phone?: string; service_id?: number | null; message: string }) =>
+    request("/enquiries", { method: "POST", body: JSON.stringify(data) }),
+
+  // auth
+  signup: (data: { name: string; email: string; password: string; phone?: string }) =>
+    request<{ access_token: string; user: User }>("/auth/signup", { method: "POST", body: JSON.stringify(data) }),
+  login: (data: { email: string; password: string }) =>
+    request<{ access_token: string; user: User }>("/auth/login", { method: "POST", body: JSON.stringify(data) }),
+  me: () => request<User>("/auth/me"),
+  updateMe: (data: { name?: string; phone?: string }) =>
+    request<User>("/auth/me", { method: "PUT", body: JSON.stringify(data) }),
+
+  // portal
+  getBookings: () => request<Booking[]>("/bookings"),
+  getBooking: (id: number) => request<Booking>(`/bookings/${id}`),
+  createBooking: (data: { service_id: number; preferred_date?: string | null; details?: string | null }) =>
+    request<Booking>("/bookings", { method: "POST", body: JSON.stringify(data) }),
+  getDashboard: () => request<DashboardSummary>("/dashboard/summary"),
+};
