@@ -7,6 +7,15 @@ import { Reveal } from "../components/Reveal";
 import { ServiceIcon } from "../components/ServiceIcon";
 import { useAuth } from "../lib/auth";
 
+const SHOWCASE_LINKS: Record<string, string> = {
+  "interior-design": "/showcase/interior-design",
+  "modular-kitchen": "/modular-kitchen",
+  "false-ceiling": "/showcase/false-ceiling-lighting",
+  "wardrobe-storage": "/showcase/wardrobe-storage",
+  "home-renovation": "/showcase/home-renovation",
+  "commercial-fitout": "/showcase/commercial-fitout",
+};
+
 export default function Services() {
   const [services, setServices] = useState<Service[]>([]);
   const { user } = useAuth();
@@ -35,9 +44,9 @@ export default function Services() {
               <p className="mt-3 text-sm text-sand/70 leading-relaxed flex-1">{s.description}</p>
               <div className="mt-6 flex items-center justify-between">
                 <span className="text-xs font-semibold text-gold/80 uppercase tracking-wider">{s.price_range}</span>
-                {s.slug === "modular-kitchen" ? (
+                {SHOWCASE_LINKS[s.slug] ? (
                   <Link
-                    to="/modular-kitchen"
+                    to={SHOWCASE_LINKS[s.slug]}
                     className="inline-flex items-center gap-1.5 text-sm text-gold hover:text-gold-light transition-colors font-semibold"
                   >
                     Explore designs <ArrowUpRight size={15} />
