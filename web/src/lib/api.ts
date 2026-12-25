@@ -157,6 +157,8 @@ export const api = {
     request<AgentReply>("/agent/chat", { method: "POST", body: JSON.stringify({ message }) }),
   generateDesignImage: (prompt: string) =>
     request<{ url: string; prompt: string }>("/agent/generate", { method: "POST", body: JSON.stringify({ prompt }) }),
+  editRoomPhoto: (image: string, prompt: string) =>
+    request<{ image: string }>("/agent/edit-photo", { method: "POST", body: JSON.stringify({ image, prompt }) }),
   createTestimonial: (data: { name: string; flat_detail: string; rating: number; text: string }) =>
     request<Testimonial>("/testimonials", { method: "POST", body: JSON.stringify(data) }),
 
