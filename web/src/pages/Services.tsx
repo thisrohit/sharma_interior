@@ -35,12 +35,21 @@ export default function Services() {
               <p className="mt-3 text-sm text-sand/70 leading-relaxed flex-1">{s.description}</p>
               <div className="mt-6 flex items-center justify-between">
                 <span className="text-xs font-semibold text-gold/80 uppercase tracking-wider">{s.price_range}</span>
-                <Link
-                  to={user ? `/book/${s.id}` : "/signup"}
-                  className="inline-flex items-center gap-1.5 text-sm text-cream/70 group-hover:text-gold transition-colors"
-                >
-                  {user ? "Book now" : "Get started"} <ArrowUpRight size={15} />
-                </Link>
+                {s.slug === "modular-kitchen" ? (
+                  <Link
+                    to="/modular-kitchen"
+                    className="inline-flex items-center gap-1.5 text-sm text-gold hover:text-gold-light transition-colors font-semibold"
+                  >
+                    Explore designs <ArrowUpRight size={15} />
+                  </Link>
+                ) : (
+                  <Link
+                    to={user ? `/book/${s.id}` : "/signup"}
+                    className="inline-flex items-center gap-1.5 text-sm text-cream/70 group-hover:text-gold transition-colors"
+                  >
+                    {user ? "Book now" : "Get started"} <ArrowUpRight size={15} />
+                  </Link>
+                )}
               </div>
             </div>
           </Reveal>
