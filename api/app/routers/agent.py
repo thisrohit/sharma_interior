@@ -6,8 +6,10 @@ import urllib.parse
 import urllib.request
 from typing import Any
 
-from fastapi import APIRouter
+from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
+
+from ..config import settings
 
 router = APIRouter(prefix="/api/agent", tags=["agent"])
 
@@ -306,6 +308,51 @@ def chat(body: ChatIn):
     for i, o in enumerate(options, 1):
         o["n"] = i
     return {"reply": reply, "options": options}
+
+
+class EditPhotoIn(BaseModel):
+    image: str  # base64 (dataURL prefix optional)
+    prompt: str
+
+
+@router.post("/edit-photo")
+def edit_photo(body: EditPhotoIn):
+    """Edit the user's room photo with Gemini image model (prompt-guided)."""
+    if not settings.gemini_api_key:
+        raise HTTPException(503, "Image editing is not configured (missing GEMINI_API_KEY).")
+
+    b64 = body.image.split(",", 1)[-1] if "," in body.image else body.image
+    prompt = (
+        "Edit this interior room photo according to the request. Keep the room layout, camera angle and everything "
+        "not mentioned unchanged. Photorealistic result. Request: " + body.prompt[:500]
+    )
+    payload = {
+        "contents": [{
+            "parts": [
+                {"inline_data": {"mime_type": "image/jpeg", "data": b64}},
+                {"text": prompt},
+            ]
+        }],
+        "generationConfig": {"responseModalities": ["IMAGE"]},
+    }
+    url = (
+        f"https://generativelanguage.googleapis.com/v1beta/models/"
+        f"{settings.gemini_image_model}:generateContent?key={settings.gemini_api_key}"
+    )
+    try:
+        req = urllib.request.Request(url, data=json.dumps(payload).encode(), headers={"Content-Type": "application/json"})
+        with urllib.request.urlopen(req, timeout=90) as res:
+            data = json.loads(res.read().decode())
+    except Exception as exc:
+        raise HTTPException(502, f"Gemini image edit failed: {exc}")
+
+    for cand in data.get("candidates", []):
+        for part in cand.get("content", {}).get("parts", []):
+            inline = part.get("inlineData") or part.get("inline_data")
+            if inline and inline.get("data"):
+                mime = inline.get("mimeType") or inline.get("mime_type") or "image/jpeg"
+                return {"image": f"data:{mime};base64,{inline['data']}"}
+    raise HTTPException(502, "Gemini returned no image")
 
 
 @router.post("/generate")

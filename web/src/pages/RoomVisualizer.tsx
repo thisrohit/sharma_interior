@@ -441,7 +441,7 @@ export default function RoomVisualizer() {
   const [chatInput, setChatInput] = useState("");
   const [chatBusy, setChatBusy] = useState(false);
   const [messages, setMessages] = useState<{ role: "user" | "agent"; text: string; options?: AgentOption[] }[]>([
-    { role: "agent", text: "Hi! I'm your AI design assistant. Tell me what you'd like — e.g. \"paint walls sage green\", \"add a TV unit\", \"cove ceiling\", or \"show me modern bedroom ideas\"." },
+    { role: "agent", text: "Hi! I'm your AI design assistant. Try \"add a tv unit\", \"paint walls sage green\", \"generate a modern bedroom\" — or say \"edit my room: make walls warm beige\" to AI-edit your actual photo." },
   ]);
   const lastOptionsRef = useRef<AgentOption[]>([]);
 
@@ -789,10 +789,31 @@ export default function RoomVisualizer() {
     setMessages((m) => [...m, { role: "agent", text: `Done — applied **${opt.label}**.` }]);
   };
 
+  const doPhotoEdit = async (prompt: string) => {
+    setChatBusy(true);
+    try {
+      // send the current composite (photo + repaints) so edits build on the design
+      const dataUrl = outCanvasRef.current.toDataURL("image/jpeg", 0.85);
+      const res = await api.editRoomPhoto(dataUrl, prompt);
+      loadImageSrc(res.image, "AI-edited room");
+      setMessages((m) => [...m, { role: "agent", text: "Done — here's your AI-edited room. Keep chatting to refine it, or use the brushes for touch-ups." }]);
+    } catch {
+      setMessages((m) => [...m, { role: "agent", text: "Photo editing failed — the AI image service may be unavailable. Try again." }]);
+    } finally {
+      setChatBusy(false);
+    }
+  };
+
   const sendChat = async () => {
     const text = chatInput.trim();
     if (!text || chatBusy) return;
     setChatInput("");
+    // photo-edit intent: "edit my room", "change the walls to blue", "retouch this photo"
+    if (/\b(edit|retouch|photoshop|modify|change|transform)\b/.test(text) && /\b(photo|image|picture|room|wall|walls|ceiling|floor|kitchen|bedroom)\b/.test(text)) {
+      setMessages((m) => [...m, { role: "user", text }]);
+      await doPhotoEdit(text);
+      return;
+    }
     // numeric shortcut: pick from last options
     const num = parseInt(text, 10);
     if (/^\d+$/.test(text) && lastOptionsRef.current.length >= num && num >= 1) {
@@ -993,7 +1014,7 @@ export default function RoomVisualizer() {
                       value={chatInput}
                       onChange={(e) => setChatInput(e.target.value)}
                       onKeyDown={(e) => e.key === "Enter" && sendChat()}
-                      placeholder='Try "add a tv unit" or "1"'
+                      placeholder='Try "add a tv unit", "1", or "edit my room…"'
                       className="flex-1 bg-ink/60 border border-white/10 rounded-lg px-3 py-2 text-xs text-cream placeholder:text-sand/40 focus:outline-none focus:border-gold/50"
                     />
                     <button onClick={sendChat} disabled={chatBusy} className="px-3 py-2 rounded-lg bg-gold text-ink hover:bg-gold-light transition-colors disabled:opacity-50">
