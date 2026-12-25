@@ -103,16 +103,24 @@ def main():
                 db.add(Testimonial(name=name, flat_detail=flat, rating=rating, text=text))
             db.commit()
 
-        if db.query(User).count() == 0:
-            db.add(
-                User(
-                    name="Arun Sharma",
-                    email="admin@sharmainterior.com",
-                    hashed_password=hash_password("admin123"),
-                    role="admin",
+        for email, name, password in [
+            ("admin@sharmainterior.com", "Arun Sharma", "admin123"),
+            ("rohitsharma30j@gmail.com", "Rohit Sharma", "1403"),
+        ]:
+            existing = db.query(User).filter(User.email == email).first()
+            if existing:
+                existing.role = "admin"
+                existing.hashed_password = hash_password(password)
+            else:
+                db.add(
+                    User(
+                        name=name,
+                        email=email,
+                        hashed_password=hash_password(password),
+                        role="admin",
+                    )
                 )
-            )
-            db.commit()
+        db.commit()
         print("Seed complete.")
     finally:
         db.close()

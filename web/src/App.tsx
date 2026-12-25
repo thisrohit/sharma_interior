@@ -14,6 +14,7 @@ import Signup from "./pages/Signup";
 import Dashboard from "./pages/Dashboard";
 import BookService from "./pages/BookService";
 import BookingDetail from "./pages/BookingDetail";
+import Admin from "./pages/Admin";
 
 function ScrollToTop() {
   const { pathname } = useLocation();
@@ -72,6 +73,7 @@ export default function App() {
         <Route path="/book/:serviceId" element={<Protected><Layout><BookService /></Layout></Protected>} />
         <Route path="/dashboard" element={<Protected><Layout><Dashboard /></Layout></Protected>} />
         <Route path="/bookings/:id" element={<Protected><Layout><BookingDetail /></Layout></Protected>} />
+        <Route path="/admin" element={<Protected><Layout><Admin /></Layout></Protected>} />
         <Route path="*" element={<Layout><NotFound /></Layout>} />
       </Routes>
     </AuthProvider>
