@@ -85,6 +85,7 @@ export interface AgentOption {
   pattern?: string;
   furniture_id?: string;
   image_url?: string;
+  prompt?: string;
 }
 
 export interface AgentReply {
@@ -154,6 +155,8 @@ export const api = {
     request<EstimateRequest>("/estimates", { method: "POST", body: JSON.stringify(data) }),
   chatAgent: (message: string) =>
     request<AgentReply>("/agent/chat", { method: "POST", body: JSON.stringify({ message }) }),
+  generateDesignImage: (prompt: string) =>
+    request<{ url: string; prompt: string }>("/agent/generate", { method: "POST", body: JSON.stringify({ prompt }) }),
   createTestimonial: (data: { name: string; flat_detail: string; rating: number; text: string }) =>
     request<Testimonial>("/testimonials", { method: "POST", body: JSON.stringify(data) }),
 

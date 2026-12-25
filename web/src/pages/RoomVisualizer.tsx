@@ -769,6 +769,19 @@ export default function RoomVisualizer() {
     } else if (opt.kind === "image" && opt.image_url) {
       placeFurniture("web-design", opt.image_url, opt.label);
       setStatusMsg("AI placed the design as a movable overlay — drag & resize to fit.");
+    } else if (opt.kind === "generate") {
+      const prompt = opt.prompt || opt.label;
+      setMessages((m) => [...m, { role: "agent", text: `Generating an AI design for "${prompt}"…` }]);
+      api.generateDesignImage(prompt)
+        .then((res) => {
+          placeFurniture("ai-generated", res.url, prompt.slice(0, 40));
+          setStatusMsg("AI generated your design — drag & resize it onto the room.");
+          setMessages((m) => [...m, { role: "agent", text: `Here's your AI-generated design for "${prompt}" — placed as a movable overlay.` }]);
+        })
+        .catch(() => {
+          setMessages((m) => [...m, { role: "agent", text: "Image generation failed — try again in a moment." }]);
+        });
+      return;
     } else if (opt.kind === "clear") {
       handleReset();
       setStatusMsg("AI cleared the canvas.");

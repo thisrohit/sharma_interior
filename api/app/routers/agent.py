@@ -1,5 +1,6 @@
 """AI design assistant: interprets prompts, suggests catalog + web designs."""
 import json
+import os
 import re
 import urllib.parse
 import urllib.request
@@ -9,6 +10,10 @@ from fastapi import APIRouter
 from pydantic import BaseModel
 
 router = APIRouter(prefix="/api/agent", tags=["agent"])
+
+OLLAMA_URL = os.environ.get("OLLAMA_URL", "http://localhost:11434")
+OLLAMA_MODEL = os.environ.get("OLLAMA_MODEL", "qwen2.5:3b")
+OLLAMA_TIMEOUT = float(os.environ.get("OLLAMA_TIMEOUT", "8"))
 
 FURNITURE_SYNONYMS = {
     "tv": "tv-unit", "television": "tv-unit", "tv unit": "tv-unit", "tv stand": "tv-unit",
@@ -79,9 +84,145 @@ class ChatIn(BaseModel):
     message: str
 
 
+class GenerateIn(BaseModel):
+    prompt: str
+
+
+VALID_KINDS = {"color", "pattern", "furniture", "image", "clear", "generate"}
+VALID_SURFACES = {"wall", "ceiling", "floor"}
+
+
+def _ollama_interpret(text: str) -> dict | None:
+    """Ask the local Ollama model to interpret the design request as JSON."""
+    system = (
+        "You are the AI design assistant for Sharma Interior, an interior design studio. "
+        "For every user request, call the suggest_design_options tool once per suggested action (1-4 total). "
+        "Each call's arguments describe ONE option: {\"label\": short name, \"kind\": ..., plus kind-specific fields}. "
+        "Kinds:\n"
+        '- "color": repaint a surface — include "surface" (wall|ceiling|floor) and "hex" (#RRGGBB). '
+        "Suggested palette: #EDE7DC ivory, #C8B59B beige, #B5ABA0 greige, #7A8C78 sage, #495D4D forest, "
+        "#8FA3B0 powder blue, #46586B navy, #C69A52 mustard, #B56E52 terracotta, #6E4B35 walnut, #3B3734 charcoal.\n"
+        '- "pattern": surface design — include "surface" and "pattern". '
+        "Ceiling: cove, coffered, slats, tray. Floor: oak, herringbone, travertine, terrazzo. Wall: stripes, grid, diamonds, botanical, herringbone, trellis.\n"
+        '- "furniture": place catalog furniture — include "furniture_id" from: sofa, armchair, coffee-table, bed, dining-table, tv-unit, bookshelf, floor-lamp, plant.\n'
+        '- "image": show web design inspiration.\n'
+        '- "generate": user wants an AI-generated design image — include "prompt" (English description of the desired room/design).\n'
+        '- "clear": reset everything.\n'
+        "Map casual language to the closest concrete action (e.g. 'warm cozy colors' -> warm hex like #B56E52 or #C69A52; 'modern' -> suggest a generate option with a detailed prompt). "
+        "Never invent hex values outside #RRGGBB format. Understand English and Hinglish."
+    )
+    tools = [{
+        "type": "function",
+        "function": {
+            "name": "suggest_design_options",
+            "description": "Suggest one interior design action for the user's room visualizer",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "label": {"type": "string"},
+                    "kind": {"type": "string", "enum": ["color", "pattern", "furniture", "image", "generate", "clear"]},
+                    "surface": {"type": "string", "enum": ["wall", "ceiling", "floor"]},
+                    "hex": {"type": "string"},
+                    "pattern": {"type": "string"},
+                    "furniture_id": {"type": "string"},
+                    "prompt": {"type": "string"},
+                },
+                "required": ["label", "kind"],
+            },
+        },
+    }]
+    payload = {
+        "model": OLLAMA_MODEL,
+        "messages": [
+            {"role": "system", "content": system},
+            {"role": "user", "content": text},
+        ],
+        "stream": False,
+        "tools": tools,
+        "options": {"temperature": 0.3, "num_predict": 800},
+    }
+    try:
+        req = urllib.request.Request(
+            f"{OLLAMA_URL}/api/chat",
+            data=json.dumps(payload).encode(),
+            headers={"Content-Type": "application/json"},
+        )
+        with urllib.request.urlopen(req, timeout=OLLAMA_TIMEOUT * 3) as res:
+            data = json.loads(res.read().decode())
+        msg = data.get("message", {})
+        reply = str(msg.get("content") or "").strip()[:600]
+        options = []
+        for call in msg.get("tool_calls", [])[:5]:
+            args = call.get("function", {}).get("arguments", {})
+            if isinstance(args, str):
+                try:
+                    args = json.loads(args)
+                except Exception:
+                    continue
+            kind = args.get("kind")
+            if kind not in VALID_KINDS:
+                continue
+            opt: dict[str, Any] = {"label": str(args.get("label") or kind).strip()[:80] or kind, "kind": kind}
+            if kind == "color":
+                surf = args.get("surface") if args.get("surface") in VALID_SURFACES else "wall"
+                hexv = args.get("hex", "")
+                if re.fullmatch(r"#[0-9a-fA-F]{6}", str(hexv)):
+                    opt["surface"], opt["hex"] = surf, hexv
+                else:
+                    continue
+            elif kind == "pattern":
+                surf = args.get("surface") if args.get("surface") in VALID_SURFACES else "wall"
+                opt["surface"], opt["pattern"] = surf, str(args.get("pattern", "none"))[:30]
+            elif kind == "furniture":
+                fid = str(args.get("furniture_id", ""))
+                if fid in {"sofa", "armchair", "coffee-table", "bed", "dining-table", "tv-unit", "bookshelf", "floor-lamp", "plant"}:
+                    opt["furniture_id"] = fid
+                else:
+                    continue
+            elif kind == "generate":
+                opt["prompt"] = str(args.get("prompt") or args.get("label") or text)[:300]
+            options.append(opt)
+        if options:
+            return {"reply": reply or "Here are some ideas for your room.", "options": options}
+    except Exception:
+        return None
+    return None
+
+
 @router.post("/chat")
 def chat(body: ChatIn):
     text = body.message.lower().strip()
+
+    # Fast path: explicit "generate/create/design an image" requests skip the LLM
+    if re.search(r"\b(generate|create|render|imagine|design)\b", text) and re.search(r"\b(image|picture|design|room|interior|bedroom|kitchen|living|office|villa)\b", text):
+        prompt = re.sub(
+            r"\b(generate|create|render|imagine|design|a|an|the|for|me|please|can|you|i|want|some|image|picture|of|in|style|please)\b",
+            " ", text,
+        ).strip()
+        prompt = re.sub(r"\s+", " ", prompt) or "modern interior design"
+        return {
+            "reply": f"Generating an AI design for \"{prompt}\" — pick it below or type 1.",
+            "options": [{"n": 1, "label": f"AI render: {prompt}", "kind": "generate", "prompt": f"{prompt} interior design"}],
+        }
+
+    # Try the local Ollama LLM first for real language understanding
+    llm = _ollama_interpret(text)
+    if llm is not None:
+        options = []
+        for o in llm["options"]:
+            opt = {"n": len(options) + 1, "label": o["label"], "kind": o["kind"]}
+            opt.update({k: v for k, v in o.items() if k not in ("label", "kind")})
+            if opt["kind"] == "image":
+                imgs = _openverse(opt["label"] + " interior design", per_page=1)
+                if imgs:
+                    opt["image_url"] = imgs[0]["url"]
+                else:
+                    continue  # drop image options with no result
+            options.append(opt)
+        if llm["options"]:
+            return {"reply": llm["reply"] or "Here's what I can do with that.", "options": options}
+        # LLM answered conversationally with no actions — fall through to rule parser
+
     options: list[dict] = []
     reply = ""
 
@@ -165,3 +306,16 @@ def chat(body: ChatIn):
     for i, o in enumerate(options, 1):
         o["n"] = i
     return {"reply": reply, "options": options}
+
+
+@router.post("/generate")
+def generate(body: GenerateIn):
+    """Generate an AI interior-design image via Pollinations (free, no key)."""
+    prompt = re.sub(r"[^\w\s\-&,.'()]", "", body.prompt)[:300].strip() or "modern interior design"
+    url = (
+        "https://image.pollinations.ai/prompt/"
+        + urllib.parse.quote(f"{prompt}, professional interior design photography, high quality")
+        + "?width=1024&height=768&nologo=true&seed="
+        + str(abs(hash(prompt)) % 100000)
+    )
+    return {"url": url, "prompt": prompt}
