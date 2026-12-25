@@ -51,6 +51,14 @@ export function Navbar() {
         </div>
 
         <div className="hidden md:flex items-center gap-4">
+          {user?.role === "admin" && (
+            <Link
+              to="/admin"
+              className="text-xs font-semibold px-4 py-2 rounded-full border border-gold/50 text-gold hover:bg-gold hover:text-ink transition-all"
+            >
+              Admin
+            </Link>
+          )}
           {user ? (
             <Link
               to="/dashboard"
@@ -102,6 +110,11 @@ export function Navbar() {
                 </Link>
               ))}
               <div className="pt-4 border-t border-white/10 flex flex-col gap-3">
+                {user?.role === "admin" && (
+                  <Link to="/admin" onClick={() => setOpen(false)} className="btn-ghost text-center">
+                    Admin Panel
+                  </Link>
+                )}
                 {user ? (
                   <Link to="/dashboard" onClick={() => setOpen(false)} className="btn-gold text-center">
                     My Portal

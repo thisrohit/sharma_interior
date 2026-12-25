@@ -64,6 +64,28 @@ export interface DashboardSummary {
   recent_bookings: Booking[];
 }
 
+export interface AdminStats {
+  users: number;
+  enquiries: number;
+  bookings: number;
+  testimonials: number;
+  projects: number;
+  services: number;
+  new_enquiries: number;
+  pending_bookings: number;
+}
+
+export interface Enquiry {
+  id: number;
+  name: string;
+  email: string;
+  phone: string | null;
+  service_id: number | null;
+  message: string;
+  status: string;
+  created_at: string;
+}
+
 const TOKEN_KEY = "sharma_token";
 
 export function getToken(): string | null {
@@ -117,4 +139,15 @@ export const api = {
   createBooking: (data: { service_id: number; preferred_date?: string | null; details?: string | null }) =>
     request<Booking>("/bookings", { method: "POST", body: JSON.stringify(data) }),
   getDashboard: () => request<DashboardSummary>("/dashboard/summary"),
+
+  // admin
+  getAdminStats: () => request<AdminStats>("/admin/stats"),
+  getAdminUsers: () => request<User[]>("/admin/users"),
+  getAdminEnquiries: () => request<Enquiry[]>("/admin/enquiries"),
+  getAdminBookings: () => request<Booking[]>("/admin/bookings"),
+  getAdminTestimonials: () => request<Testimonial[]>("/admin/testimonials"),
+  updateEnquiryStatus: (id: number, status: string) =>
+    request(`/admin/enquiries/${id}`, { method: "PATCH", body: JSON.stringify({ status }) }),
+  updateBookingStatus: (id: number, status: string) =>
+    request(`/admin/bookings/${id}`, { method: "PATCH", body: JSON.stringify({ status }) }),
 };
