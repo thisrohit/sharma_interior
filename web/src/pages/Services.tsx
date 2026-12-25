@@ -74,9 +74,14 @@ export default function Services() {
                 Book a free 30-minute consultation. We'll assess your space and tell you honestly
                 what's possible — even if you don't hire us.
               </p>
-              <Link to="/contact" className="btn-gold mt-8">
-                Book Free Consultation <ArrowRight size={16} />
-              </Link>
+              <div className="mt-8 flex flex-wrap gap-4">
+                <Link to="/contact" className="btn-gold">
+                  Book Free Consultation <ArrowRight size={16} />
+                </Link>
+                <Link to="/estimator" className="btn-ghost">
+                  Estimate Cost
+                </Link>
+              </div>
             </div>
           </div>
         </div>
