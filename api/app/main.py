@@ -2,7 +2,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from .database import Base, engine
-from .routers import admin, auth, bookings, dashboard, enquiries, projects, services, testimonials
+from .routers import admin, auth, bookings, dashboard, enquiries, estimates, projects, services, testimonials
 
 Base.metadata.create_all(bind=engine)
 
@@ -21,6 +21,7 @@ app.include_router(projects.router)
 app.include_router(services.router)
 app.include_router(enquiries.router)
 app.include_router(testimonials.router)
+app.include_router(estimates.router)
 app.include_router(bookings.router)
 app.include_router(dashboard.router)
 app.include_router(admin.router)

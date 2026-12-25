@@ -156,6 +156,23 @@ class StatusUpdate(BaseModel):
 
 
 # ---------- Admin ----------
+class EstimateIn(BaseModel):
+    scope: str
+    tier: str
+    area: int
+    addons: list[str] = []
+    total: int
+    market_total: int
+    timeline: str
+
+
+class EstimateOut(EstimateIn):
+    id: int
+    created_at: dt.datetime
+
+    model_config = {"from_attributes": True}
+
+
 class AdminStats(BaseModel):
     users: int
     enquiries: int
@@ -163,6 +180,7 @@ class AdminStats(BaseModel):
     testimonials: int
     projects: int
     services: int
+    estimates: int
     new_enquiries: int
     pending_bookings: int
 

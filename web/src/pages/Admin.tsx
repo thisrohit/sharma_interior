@@ -5,6 +5,7 @@ import {
   type AdminStats,
   type Booking,
   type Enquiry,
+  type EstimateRequest,
   type Testimonial,
   type User,
 } from "../lib/api";
@@ -17,6 +18,7 @@ import {
   FolderKanban,
   LayoutGrid,
   ShieldCheck,
+  Calculator,
 } from "lucide-react";
 
 const ENQUIRY_STATUSES = ["new", "contacted", "closed"];
@@ -33,23 +35,26 @@ export default function Admin() {
   const [bookings, setBookings] = useState<Booking[]>([]);
   const [users, setUsers] = useState<User[]>([]);
   const [testimonials, setTestimonials] = useState<Testimonial[]>([]);
+  const [estimates, setEstimates] = useState<EstimateRequest[]>([]);
   const [error, setError] = useState<string | null>(null);
-  const [tab, setTab] = useState<"enquiries" | "bookings" | "users" | "testimonials">("enquiries");
+  const [tab, setTab] = useState<"enquiries" | "bookings" | "estimates" | "users" | "testimonials">("enquiries");
 
   const load = useCallback(async () => {
     try {
-      const [s, e, b, u, t] = await Promise.all([
+      const [s, e, b, u, t, est] = await Promise.all([
         api.getAdminStats(),
         api.getAdminEnquiries(),
         api.getAdminBookings(),
         api.getAdminUsers(),
         api.getAdminTestimonials(),
+        api.getAdminEstimates(),
       ]);
       setStats(s);
       setEnquiries(e);
       setBookings(b);
       setUsers(u);
       setTestimonials(t);
+      setEstimates(est);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to load admin data");
     }
@@ -78,6 +83,7 @@ export default function Admin() {
     { label: "Enquiries", value: stats?.enquiries, sub: `${stats?.new_enquiries ?? 0} new`, icon: Mail },
     { label: "Bookings", value: stats?.bookings, sub: `${stats?.pending_bookings ?? 0} pending`, icon: CalendarDays },
     { label: "Testimonials", value: stats?.testimonials, icon: MessageSquareQuote },
+    { label: "Estimates", value: stats?.estimates, icon: Calculator },
     { label: "Projects", value: stats?.projects, icon: FolderKanban },
     { label: "Services", value: stats?.services, icon: LayoutGrid },
   ];
@@ -94,7 +100,7 @@ export default function Admin() {
       </div>
 
       {/* Stats */}
-      <div className="mt-10 grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
+      <div className="mt-10 grid grid-cols-2 md:grid-cols-4 gap-4">
         {statCards.map((s, i) => (
           <Reveal key={s.label} delay={i * 0.05}>
             <div className="rounded-2xl border border-white/8 bg-coal/50 p-5">
@@ -113,6 +119,7 @@ export default function Admin() {
           [
             ["enquiries", `Enquiries (${enquiries.length})`],
             ["bookings", `Bookings (${bookings.length})`],
+            ["estimates", `Estimates (${estimates.length})`],
             ["users", `Users (${users.length})`],
             ["testimonials", `Testimonials (${testimonials.length})`],
           ] as const
@@ -185,6 +192,31 @@ export default function Admin() {
                     <option key={s} value={s}>{s}</option>
                   ))}
                 </select>
+              </div>
+            ))}
+          </div>
+        )}
+
+        {tab === "estimates" && (
+          <div className="space-y-3">
+            {estimates.length === 0 && <Empty text="No estimates yet." />}
+            {estimates.map((e) => (
+              <div key={e.id} className="rounded-2xl border border-white/8 bg-coal/50 p-6">
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div>
+                    <p className="font-semibold text-cream">{e.scope}</p>
+                    <p className="text-sm text-sand/60">
+                      {e.tier} · {e.area.toLocaleString("en-IN")} sq.ft. · {e.timeline} · {fmtDate(e.created_at)}
+                    </p>
+                    {e.addons.length > 0 && (
+                      <p className="mt-1 text-xs text-gold/70">Add-ons: {e.addons.join(", ")}</p>
+                    )}
+                  </div>
+                  <div className="text-right">
+                    <p className="font-display text-xl gold-text">₹{(e.total / 100000).toFixed(2)}L</p>
+                    <p className="text-xs text-sand/50 line-through">mkt ₹{(e.market_total / 100000).toFixed(2)}L</p>
+                  </div>
+                </div>
               </div>
             ))}
           </div>
