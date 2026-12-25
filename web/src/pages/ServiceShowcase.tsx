@@ -5,8 +5,32 @@ import { ArrowRight, ArrowLeft, Check } from "lucide-react";
 import { SHOWCASES } from "../data/showcases";
 import { SectionHeading } from "../components/SectionHeading";
 import { Reveal } from "../components/Reveal";
+import { SEO } from "../components/SEO";
 
 const TIER_ORDER = ["Essential", "Mid-Range", "Premium"];
+
+const SHOWCASE_SEO: Record<string, { title: string; description: string }> = {
+  "interior-design": {
+    title: "Interior Design Guwahati — Residential & Commercial Interiors | Sharma Interior",
+    description: "Full-service interior design in Guwahati & North East India — living rooms, bedrooms, kitchens, offices and retail spaces designed and executed by Sharma Interior.",
+  },
+  "commercial-fitout": {
+    title: "Commercial Fit-Out Guwahati — Office, Retail & Showroom Interiors | Sharma Interior",
+    description: "Commercial interior fit-out in Guwahati: corporate offices, retail showrooms, cafés & clinics. Design, execution and project management by Sharma Interior.",
+  },
+  "false-ceiling-lighting": {
+    title: "False Ceiling & Lighting Design Guwahati — POP, Cove, Gypsum | Sharma Interior",
+    description: "False ceiling, POP ceiling, cove lighting & ambient lighting design in Guwahati. Explore premium ceiling concepts by Sharma Interior.",
+  },
+  "home-renovation": {
+    title: "Home Renovation Guwahati — Renovate, Remodel & Transform | Sharma Interior",
+    description: "Home renovation experts in Guwahati — transform old homes with modern false ceilings, modular kitchens, wardrobes and complete remodeling by Sharma Interior.",
+  },
+  "wardrobe-storage": {
+    title: "Wardrobe & Modular Storage Design Guwahati — TV Units, Closets | Sharma Interior",
+    description: "Custom wardrobe, TV unit and modular storage design in Guwahati — built-in closets, bedroom storage and space-saving furniture by Sharma Interior.",
+  },
+};
 
 export default function ServiceShowcase() {
   const { key } = useParams();
@@ -30,8 +54,10 @@ export default function ServiceShowcase() {
 
   const items = config.items.filter((i) => tier === "all" || i.tier === tier);
 
+  const seo = SHOWCASE_SEO[key ?? ""];
   return (
     <div className="pt-32 pb-28">
+      {seo && <SEO title={seo.title} description={seo.description} path={`/showcase/${key}`} />}
       {/* Hero */}
       <div className="mx-auto max-w-7xl px-6">
         <Reveal className="text-center max-w-3xl mx-auto">
