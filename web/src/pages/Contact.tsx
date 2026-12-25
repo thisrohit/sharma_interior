@@ -4,6 +4,7 @@ import { CheckCircle2, Send, MapPin, Phone, Mail, Clock, Calculator, Palette } f
 import { api, type Service } from "../lib/api";
 import { SectionHeading } from "../components/SectionHeading";
 import { Reveal } from "../components/Reveal";
+import { SEO } from "../components/SEO";
 
 interface FormValues {
   name: string;
@@ -80,6 +81,11 @@ export default function Contact() {
 
   return (
     <div className="mx-auto max-w-7xl px-6 pt-36 pb-28">
+      <SEO
+        title="Contact Sharma Interior — Interior Designer Guwahati | Call 9864907430"
+        description="Get in touch with Sharma Interior, Guwahati's interior design studio. Call 9864907430 or email sharmainterior@gmail.com for a free consultation on your home or office interior."
+        path="/contact"
+      />
       <SectionHeading
         eyebrow="Contact"
         title={<>Tell us about <span className="gold-text italic">your space.</span></>}

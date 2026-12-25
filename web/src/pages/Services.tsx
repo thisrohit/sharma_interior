@@ -6,6 +6,7 @@ import { SectionHeading } from "../components/SectionHeading";
 import { Reveal } from "../components/Reveal";
 import { ServiceIcon } from "../components/ServiceIcon";
 import { useAuth } from "../lib/auth";
+import { SEO } from "../components/SEO";
 
 const SHOWCASE_LINKS: Record<string, string> = {
   "interior-design": "/showcase/interior-design",
@@ -26,6 +27,11 @@ export default function Services() {
 
   return (
     <div className="mx-auto max-w-7xl px-6 pt-36 pb-28">
+      <SEO
+        title="Interior Design Services Guwahati — Modular Kitchen, False Ceiling, Wardrobes | Sharma Interior"
+        description="Complete interior services in Guwahati & North East India: modular kitchens, false ceiling & lighting, wardrobes, TV units, home renovation, commercial fit-outs. Free estimates."
+        path="/services"
+      />
       <SectionHeading
         eyebrow="What We Do"
         title={<>Every detail,<br /><span className="gold-text italic">one roof.</span></>}

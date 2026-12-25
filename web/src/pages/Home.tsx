@@ -7,6 +7,7 @@ import { ProjectCard } from "../components/ProjectCard";
 import { SectionHeading } from "../components/SectionHeading";
 import { Reveal } from "../components/Reveal";
 import { Marquee, Counter } from "../components/Marquee";
+import { SEO } from "../components/SEO";
 
 const HERO_IMG =
   "https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?w=2000&q=80";
@@ -88,6 +89,10 @@ export default function Home() {
 
   return (
     <div>
+      <SEO
+        title="Interior Designer in Guwahati | Sharma Interior — Residential, Commercial & Renovation"
+        description="Sharma Interior is Guwahati's premium interior design studio. Residential interiors, modular kitchens, false ceilings, wardrobes, commercial fit-outs & home renovation across Assam, Meghalaya & Arunachal Pradesh."
+      />
       {/* HERO */}
       <section className="relative min-h-screen flex items-end overflow-hidden">
         <motion.div style={{ y: heroY }} className="absolute inset-0">

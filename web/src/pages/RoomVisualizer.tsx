@@ -17,6 +17,7 @@ import {
 import { api, type AgentOption } from "../lib/api";
 import { SectionHeading } from "../components/SectionHeading";
 import { Reveal } from "../components/Reveal";
+import { SEO } from "../components/SEO";
 
 type SurfaceKey = "wall" | "ceiling" | "floor";
 type ToolMode = "wand" | "brush" | "erase" | "spray";
@@ -869,6 +870,11 @@ export default function RoomVisualizer() {
 
   return (
     <div className="mx-auto max-w-7xl px-6 pt-36 pb-28">
+      <SEO
+        title="Room Visualizer Guwahati — Preview Paint, Wallpaper & Furniture Designs Online | Sharma Interior"
+        description="Upload your room photo and preview paint colors, wallpaper, false ceiling designs, flooring and furniture placements instantly — free tool by Sharma Interior, Guwahati."
+        path="/room-visualizer"
+      />
       <SectionHeading
         eyebrow="Interactive Room Studio"
         title={<>Paint your room. <span className="gold-text italic">See it first.</span></>}

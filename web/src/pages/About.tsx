@@ -4,6 +4,7 @@ import { Award, Users, HeartHandshake, ArrowRight } from "lucide-react";
 import { SectionHeading } from "../components/SectionHeading";
 import { Reveal } from "../components/Reveal";
 import { Counter } from "../components/Marquee";
+import { SEO } from "../components/SEO";
 
 const VALUES = [
   {
@@ -45,6 +46,11 @@ function FounderPhoto() {
 export default function About() {
   return (
     <div className="pt-36 pb-28">
+      <SEO
+        title="About Arun Sharma — Founder & Principal Designer | Sharma Interior Guwahati"
+        description="Meet Arun Sharma, founder of Sharma Interior — 30+ years designing luxury residential and commercial interiors across Assam, Meghalaya & Arunachal Pradesh."
+        path="/about"
+      />
       {/* Intro */}
       <div className="mx-auto max-w-7xl px-6">
         <div className="grid gap-14 lg:grid-cols-2 items-center">
