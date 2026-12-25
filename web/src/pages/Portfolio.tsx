@@ -3,6 +3,7 @@ import { api, type Project } from "../lib/api";
 import { ProjectCard } from "../components/ProjectCard";
 import { SectionHeading } from "../components/SectionHeading";
 import { Reveal } from "../components/Reveal";
+import { SEO } from "../components/SEO";
 
 const FILTERS = [
   { key: "all", label: "All Work" },
@@ -30,6 +31,11 @@ export default function Portfolio() {
 
   return (
     <div className="mx-auto max-w-7xl px-6 pt-36 pb-28">
+      <SEO
+        title="Interior Design Portfolio Guwahati — 1000+ Completed Projects | Sharma Interior"
+        description="Browse Sharma Interior's completed projects across Guwahati, Assam — living rooms, bedrooms, kitchens, offices & commercial spaces designed and executed by our studio."
+        path="/portfolio"
+      />
       <SectionHeading
         eyebrow="Portfolio"
         title={<>Spaces we've <span className="gold-text italic">made ours.</span></>}

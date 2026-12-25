@@ -5,6 +5,7 @@ import { ArrowRight, Calculator, Check } from "lucide-react";
 import { api } from "../lib/api";
 import { SectionHeading } from "../components/SectionHeading";
 import { Reveal } from "../components/Reveal";
+import { SEO } from "../components/SEO";
 
 const SCOPES = [
   { label: "Full Home", area: 1450, perBedroom: true },
@@ -107,6 +108,11 @@ export default function Estimator() {
 
   return (
     <div className="mx-auto max-w-7xl px-6 pt-36 pb-28">
+      <SEO
+        title="Interior Design Cost Estimator Guwahati — Instant Price Estimate | Sharma Interior"
+        description="Calculate your interior design cost instantly — modular kitchen, false ceiling, bedroom & full home estimates in Guwahati. Compare Sharma Interior pricing vs market rates."
+        path="/estimator"
+      />
       <SectionHeading
         eyebrow="Instant Estimate"
         title={<>Live Cost <span className="gold-text italic">Estimator</span></>}

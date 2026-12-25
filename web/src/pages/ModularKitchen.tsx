@@ -5,6 +5,7 @@ import { ArrowRight, ArrowLeft, Check, Home, Ruler, Warehouse, Sparkles } from "
 import { modularKitchenCategories, type ModularKitchenGroup } from "../data/modularKitchens";
 import { SectionHeading } from "../components/SectionHeading";
 import { Reveal } from "../components/Reveal";
+import { SEO } from "../components/SEO";
 
 const GROUPS: { key: ModularKitchenGroup; icon: typeof Home; blurb: string }[] = [
   {
@@ -39,6 +40,11 @@ export default function ModularKitchen() {
 
   return (
     <div className="pt-32 pb-28">
+      <SEO
+        title="Modular Kitchen Design Guwahati — L, U & Island Layouts, Acrylic & Laminate | Sharma Interior"
+        description="Explore 12 modular kitchen concepts: L-shaped, U-shaped, island & parallel layouts with acrylic, PU & veneer finishes. Designed & executed by Sharma Interior, Guwahati."
+        path="/modular-kitchen"
+      />
       {/* Hero */}
       <div className="mx-auto max-w-7xl px-6">
         <Reveal className="text-center max-w-3xl mx-auto">
