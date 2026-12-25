@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
-import { CheckCircle2, Send, MapPin, Phone, Mail, Clock } from "lucide-react";
+import { CheckCircle2, Send, MapPin, Phone, Mail, Clock, Calculator } from "lucide-react";
 import { api, type Service } from "../lib/api";
 import { SectionHeading } from "../components/SectionHeading";
 import { Reveal } from "../components/Reveal";
@@ -13,28 +13,49 @@ interface FormValues {
   message: string;
 }
 
+interface EstimateSummary {
+  scope: string;
+  tier: string;
+  area: number;
+  addons: string[];
+  total: string;
+  timeline: string;
+}
+
 export default function Contact() {
   const [services, setServices] = useState<Service[]>([]);
   const [sent, setSent] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [estimate, setEstimate] = useState<EstimateSummary | null>(null);
 
   const { register, handleSubmit, reset, formState: { errors } } = useForm<FormValues>();
 
   useEffect(() => {
     api.getServices().then(setServices).catch(() => {});
+    const raw = sessionStorage.getItem("sharma_estimate");
+    if (raw) {
+      try {
+        setEstimate(JSON.parse(raw));
+      } catch {
+        /* ignore */
+      }
+    }
   }, []);
 
   const onSubmit = async (data: FormValues) => {
     setSubmitting(true);
     setError(null);
     try {
+      const estimateBlock = estimate
+        ? `\n\n--- Cost Estimate ---\nScope: ${estimate.scope}\nTier: ${estimate.tier}\nArea: ${estimate.area} sq.ft.\nAdd-ons: ${estimate.addons.join(", ") || "None"}\nTimeline: ${estimate.timeline}\nIndicative Total: ${estimate.total}`
+        : "";
       await api.createEnquiry({
         name: data.name,
         email: data.email,
         phone: data.phone || undefined,
         service_id: data.service_id ? Number(data.service_id) : null,
-        message: data.message,
+        message: data.message + estimateBlock,
       });
       setSent(true);
       reset();
@@ -57,6 +78,24 @@ export default function Contact() {
         {/* Form */}
         <Reveal>
           <div className="rounded-3xl border border-white/8 bg-coal/50 p-8 md:p-10">
+            {estimate && (
+              <div className="mb-6 flex items-start gap-3 rounded-xl border border-gold/30 bg-gold/5 p-4">
+                <Calculator size={18} className="text-gold shrink-0 mt-0.5" />
+                <div className="text-sm">
+                  <p className="font-semibold text-gold">Estimate attached</p>
+                  <p className="text-sand/75 mt-0.5">
+                    {estimate.scope} · {estimate.area} sq.ft. · {estimate.tier.split(" (")[0]} · Est. {estimate.total} · {estimate.timeline}
+                  </p>
+                  <button
+                    type="button"
+                    className="text-xs text-sand/50 hover:text-gold mt-1 underline underline-offset-2"
+                    onClick={() => { sessionStorage.removeItem("sharma_estimate"); setEstimate(null); }}
+                  >
+                    Remove estimate
+                  </button>
+                </div>
+              </div>
+            )}
             {sent ? (
               <div className="py-16 text-center">
                 <CheckCircle2 size={56} className="mx-auto text-emerald-400" />
