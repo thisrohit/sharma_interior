@@ -151,6 +151,22 @@ class BookingOut(BaseModel):
     model_config = {"from_attributes": True}
 
 
+class StatusUpdate(BaseModel):
+    status: str
+
+
+# ---------- Admin ----------
+class AdminStats(BaseModel):
+    users: int
+    enquiries: int
+    bookings: int
+    testimonials: int
+    projects: int
+    services: int
+    new_enquiries: int
+    pending_bookings: int
+
+
 # ---------- Dashboard ----------
 class DashboardSummary(BaseModel):
     total_bookings: int
