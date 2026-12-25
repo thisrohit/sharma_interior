@@ -7,13 +7,16 @@ import { SectionHeading } from "../components/SectionHeading";
 import { Reveal } from "../components/Reveal";
 
 const SCOPES = [
-  { label: "Full Home (3 BHK)", area: 1450 },
-  { label: "Living Room", area: 300 },
-  { label: "Modular Kitchen", area: 120 },
-  { label: "Master Bedroom", area: 220 },
-  { label: "Executive Study", area: 160 },
-  { label: "Spa Bathroom", area: 90 },
+  { label: "Full Home", area: 1450, perBedroom: true },
+  { label: "Living Room", area: 300, perBedroom: false },
+  { label: "Modular Kitchen", area: 120, perBedroom: false },
+  { label: "Master Bedroom", area: 220, perBedroom: false },
+  { label: "Executive Study", area: 160, perBedroom: false },
+  { label: "Spa Bathroom", area: 90, perBedroom: false },
 ];
+
+const FULL_HOME_BASE = 550; // living, dining, kitchen & common areas
+const PER_BEDROOM_AREA = 300; // sqft added per bedroom
 
 const TIERS = [
   { id: "essential", label: "Essential", rate: 1350, desc: "Clean modular finishes, standard hardware" },
@@ -45,12 +48,27 @@ export default function Estimator() {
   const [scopeLabel, setScopeLabel] = useState(SCOPES[0].label);
   const [tierId, setTierId] = useState("premium");
   const [area, setArea] = useState(SCOPES[0].area);
+  const [bedrooms, setBedrooms] = useState(3);
   const [addons, setAddons] = useState<string[]>(["lighting", "acoustic"]);
   const [saving, setSaving] = useState(false);
   const navigate = useNavigate();
 
   const scope = SCOPES.find((s) => s.label === scopeLabel)!;
   const tier = TIERS.find((t) => t.id === tierId)!;
+  const isFullHome = scope.perBedroom;
+  const computedArea = isFullHome ? FULL_HOME_BASE + bedrooms * PER_BEDROOM_AREA : scope.area;
+
+  const pickScope = (label: string) => {
+    setScopeLabel(label);
+    const s = SCOPES.find((x) => x.label === label)!;
+    setArea(s.perBedroom ? FULL_HOME_BASE + bedrooms * PER_BEDROOM_AREA : s.area);
+  };
+
+  const changeBedrooms = (n: number) => {
+    const b = Math.min(8, Math.max(1, n));
+    setBedrooms(b);
+    if (isFullHome) setArea(FULL_HOME_BASE + b * PER_BEDROOM_AREA);
+  };
 
   const calc = useMemo(() => {
     const base = area * tier.rate;
@@ -66,7 +84,7 @@ export default function Estimator() {
   const attach = async () => {
     setSaving(true);
     const payload = {
-      scope: scope.label,
+      scope: isFullHome ? `Full Home (${bedrooms} BHK)` : scope.label,
       tier: `${tier.label} (₹${tier.rate.toLocaleString("en-IN")}/sq.ft.)`,
       area,
       addons: ADDONS.filter((a) => addons.includes(a.id)).map((a) => a.label),
@@ -105,15 +123,36 @@ export default function Estimator() {
                 <select
                   className="input"
                   value={scopeLabel}
-                  onChange={(e) => {
-                    setScopeLabel(e.target.value);
-                    setArea(SCOPES.find((s) => s.label === e.target.value)!.area);
-                  }}
+                  onChange={(e) => pickScope(e.target.value)}
                 >
                   {SCOPES.map((s) => (
                     <option key={s.label} value={s.label}>{s.label}</option>
                   ))}
                 </select>
+                {isFullHome && (
+                  <div className="mt-3 flex items-center justify-between rounded-xl border border-white/10 bg-ink/50 px-4 py-2.5">
+                    <span className="text-xs font-semibold uppercase tracking-wider text-sand/60">Bedrooms</span>
+                    <div className="flex items-center gap-4">
+                      <button
+                        type="button"
+                        onClick={() => changeBedrooms(bedrooms - 1)}
+                        className="w-8 h-8 rounded-full border border-white/15 text-cream hover:border-gold hover:text-gold transition-colors font-bold"
+                        aria-label="Fewer bedrooms"
+                      >
+                        −
+                      </button>
+                      <span className="font-display text-xl text-gold w-8 text-center">{bedrooms}</span>
+                      <button
+                        type="button"
+                        onClick={() => changeBedrooms(bedrooms + 1)}
+                        className="w-8 h-8 rounded-full border border-white/15 text-cream hover:border-gold hover:text-gold transition-colors font-bold"
+                        aria-label="More bedrooms"
+                      >
+                        +
+                      </button>
+                    </div>
+                  </div>
+                )}
               </div>
               <div>
                 <label className="label">Finish Tier</label>
