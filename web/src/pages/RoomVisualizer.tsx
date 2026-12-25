@@ -9,26 +9,37 @@ import {
   Undo2,
   Upload,
   Wand2,
+  SprayCan,
+  Trash2,
 } from "lucide-react";
 import { SectionHeading } from "../components/SectionHeading";
 import { Reveal } from "../components/Reveal";
 
 type SurfaceKey = "wall" | "ceiling" | "floor";
-type ToolMode = "wand" | "brush" | "erase";
+type ToolMode = "wand" | "brush" | "erase" | "spray";
 type BlendMode = "multiply" | "soft-light" | "color";
 type CeilingPattern = "none" | "cove" | "coffered" | "slats" | "tray";
 type FloorPattern = "none" | "oak" | "herringbone" | "travertine" | "terrazzo";
+type WallPattern = "none" | "stripes" | "grid" | "diamonds" | "botanical" | "herringbone" | "trellis";
 
 interface SurfaceState {
   color: string;
   opacity: number;
   blend: BlendMode;
-  pattern: CeilingPattern | FloorPattern;
+  pattern: CeilingPattern | FloorPattern | WallPattern;
 }
 
 interface HistoryEntry {
   surface: SurfaceKey;
   mask: Uint8Array;
+}
+
+interface FurnitureItem {
+  id: number;
+  type: string;
+  x: number; // percent
+  y: number; // percent
+  scale: number;
 }
 
 const PAINT_SWATCHES = [
@@ -62,6 +73,139 @@ const FLOOR_PATTERNS: { id: FloorPattern; label: string }[] = [
   { id: "terrazzo", label: "Terrazzo" },
 ];
 
+const WALLPAPERS: { id: WallPattern; label: string }[] = [
+  { id: "none", label: "Plain Paint" },
+  { id: "stripes", label: "Classic Stripes" },
+  { id: "grid", label: "Geometric Grid" },
+  { id: "diamonds", label: "Diamond Lattice" },
+  { id: "botanical", label: "Botanical" },
+  { id: "herringbone", label: "Herringbone Weave" },
+  { id: "trellis", label: "Trellis" },
+];
+
+const BRUSH_PRESETS = [
+  { label: "S", size: 16 },
+  { label: "M", size: 36 },
+  { label: "L", size: 64 },
+];
+
+const FURNITURE: { id: string; label: string; svg: React.ReactNode }[] = [
+  {
+    id: "sofa", label: "Sofa",
+    svg: (
+      <g fill="#3a332c" stroke="#241f1a" strokeWidth="2">
+        <rect x="14" y="34" width="16" height="48" rx="7" />
+        <rect x="130" y="34" width="16" height="48" rx="7" />
+        <rect x="24" y="56" width="112" height="30" rx="8" />
+        <rect x="30" y="42" width="52" height="16" rx="5" fill="#4a4239" />
+        <rect x="86" y="42" width="52" height="16" rx="5" fill="#4a4239" />
+        <line x1="34" y1="86" x2="34" y2="96" strokeWidth="4" />
+        <line x1="126" y1="86" x2="126" y2="96" strokeWidth="4" />
+      </g>
+    ),
+  },
+  {
+    id: "armchair", label: "Armchair",
+    svg: (
+      <g fill="#3a332c" stroke="#241f1a" strokeWidth="2">
+        <rect x="30" y="30" width="14" height="44" rx="6" />
+        <rect x="116" y="30" width="14" height="44" rx="6" />
+        <rect x="42" y="52" width="76" height="28" rx="8" />
+        <rect x="48" y="38" width="64" height="16" rx="5" fill="#4a4239" />
+        <line x1="56" y1="80" x2="56" y2="92" strokeWidth="4" />
+        <line x1="104" y1="80" x2="104" y2="92" strokeWidth="4" />
+      </g>
+    ),
+  },
+  {
+    id: "coffee-table", label: "Coffee Table",
+    svg: (
+      <g fill="#3a332c" stroke="#241f1a" strokeWidth="2">
+        <rect x="20" y="38" width="120" height="10" rx="3" />
+        <rect x="30" y="48" width="8" height="38" />
+        <rect x="122" y="48" width="8" height="38" />
+        <rect x="30" y="30" width="26" height="8" rx="2" fill="#4a4239" />
+      </g>
+    ),
+  },
+  {
+    id: "bed", label: "Bed",
+    svg: (
+      <g fill="#3a332c" stroke="#241f1a" strokeWidth="2">
+        <rect x="10" y="18" width="140" height="16" rx="4" />
+        <rect x="10" y="34" width="140" height="56" rx="6" />
+        <rect x="20" y="42" width="34" height="18" rx="5" fill="#4a4239" />
+        <rect x="60" y="42" width="34" height="18" rx="5" fill="#4a4239" />
+        <rect x="100" y="42" width="40" height="30" rx="5" fill="#2f2924" />
+        <line x1="24" y1="90" x2="24" y2="100" strokeWidth="4" />
+        <line x1="136" y1="90" x2="136" y2="100" strokeWidth="4" />
+      </g>
+    ),
+  },
+  {
+    id: "dining-table", label: "Dining Table",
+    svg: (
+      <g fill="#3a332c" stroke="#241f1a" strokeWidth="2">
+        <rect x="16" y="44" width="128" height="9" rx="3" />
+        <rect x="26" y="53" width="8" height="40" />
+        <rect x="126" y="53" width="8" height="40" />
+        <rect x="34" y="26" width="26" height="16" rx="4" fill="#4a4239" />
+        <rect x="100" y="26" width="26" height="16" rx="4" fill="#4a4239" />
+      </g>
+    ),
+  },
+  {
+    id: "tv-unit", label: "TV Unit",
+    svg: (
+      <g fill="#3a332c" stroke="#241f1a" strokeWidth="2">
+        <rect x="14" y="46" width="132" height="34" rx="4" />
+        <rect x="52" y="28" width="56" height="18" rx="3" fill="#241f1a" />
+        <line x1="80" y1="28" x2="80" y2="10" strokeWidth="3" />
+        <circle cx="80" cy="9" r="3" fill="#8a7a5c" stroke="none" />
+      </g>
+    ),
+  },
+  {
+    id: "bookshelf", label: "Bookshelf",
+    svg: (
+      <g fill="#3a332c" stroke="#241f1a" strokeWidth="2">
+        <rect x="34" y="8" width="92" height="104" rx="3" />
+        {[34, 62, 90].map((y) => (
+          <g key={y}>
+            <line x1="34" y1={y} x2="126" y2={y} strokeWidth="3" />
+            <rect x="42" y={y + 6} width="10" height="18" fill="#5c4a38" />
+            <rect x="56" y={y + 10} width="8" height="14" fill="#46586b" />
+            <rect x="68" y={y + 4} width="12" height="20" fill="#7a8c78" />
+            <rect x="100" y={y + 8} width="10" height="16" fill="#b56e52" />
+          </g>
+        ))}
+      </g>
+    ),
+  },
+  {
+    id: "floor-lamp", label: "Floor Lamp",
+    svg: (
+      <g fill="#3a332c" stroke="#241f1a" strokeWidth="2">
+        <line x1="80" y1="46" x2="80" y2="100" strokeWidth="5" />
+        <ellipse cx="80" cy="102" rx="22" ry="6" />
+        <path d="M58 46 L66 14 L94 14 L102 46 Z" fill="#c9a86a" stroke="#241f1a" />
+        <line x1="80" y1="46" x2="80" y2="40" strokeWidth="3" />
+      </g>
+    ),
+  },
+  {
+    id: "plant", label: "Plant",
+    svg: (
+      <g fill="#3a332c" stroke="#241f1a" strokeWidth="2">
+        <path d="M60 60 Q80 20 100 60 Q80 50 60 60 Z" fill="#4f6b5a" />
+        <path d="M50 62 Q45 35 62 28 Q60 48 50 62 Z" fill="#5d7d68" />
+        <path d="M110 62 Q115 35 98 28 Q100 48 110 62 Z" fill="#5d7d68" />
+        <path d="M80 58 L64 100 L96 100 Z" fill="#8a5b3c" />
+      </g>
+    ),
+  },
+];
+
 const SAMPLE_IMAGES = [
   { id: "living", label: "Living Room", src: "/images/interior-design/contemporary-indian-living-room-mid-range.png" },
   { id: "bedroom", label: "Bedroom", src: "/images/interior-design/luxury-master-bedroom-suite-premium.png" },
@@ -86,11 +230,9 @@ function getMaskBounds(mask: Uint8Array, w: number, h: number) {
   return any ? { minX, minY, maxX, maxY } : null;
 }
 
-function drawCeilingPattern(
-  ctx: CanvasRenderingContext2D,
-  pattern: CeilingPattern,
-  b: { minX: number; minY: number; maxX: number; maxY: number }
-) {
+type Bounds = { minX: number; minY: number; maxX: number; maxY: number };
+
+function drawCeilingPattern(ctx: CanvasRenderingContext2D, pattern: CeilingPattern, b: Bounds) {
   if (pattern === "none") return;
   const bw = Math.max(40, b.maxX - b.minX);
   const bh = Math.max(30, b.maxY - b.minY);
@@ -144,11 +286,7 @@ function drawCeilingPattern(
   ctx.restore();
 }
 
-function drawFloorPattern(
-  ctx: CanvasRenderingContext2D,
-  pattern: FloorPattern,
-  b: { minX: number; minY: number; maxX: number; maxY: number }
-) {
+function drawFloorPattern(ctx: CanvasRenderingContext2D, pattern: FloorPattern, b: Bounds) {
   if (pattern === "none") return;
   ctx.save();
   if (pattern === "oak") {
@@ -196,8 +334,81 @@ function drawFloorPattern(
   ctx.restore();
 }
 
+function drawWallpaper(ctx: CanvasRenderingContext2D, pattern: WallPattern, b: Bounds) {
+  if (pattern === "none") return;
+  const bw = Math.max(40, b.maxX - b.minX);
+  const bh = Math.max(30, b.maxY - b.minY);
+  ctx.save();
+  ctx.strokeStyle = "rgba(50, 40, 30, 0.3)";
+  ctx.fillStyle = "rgba(50, 40, 30, 0.3)";
+  ctx.lineWidth = 1.5;
+
+  if (pattern === "stripes") {
+    const step = Math.max(14, Math.round(bw / 18));
+    for (let x = b.minX; x < b.maxX; x += step) {
+      ctx.beginPath(); ctx.moveTo(x, b.minY); ctx.lineTo(x, b.maxY); ctx.stroke();
+    }
+  } else if (pattern === "grid") {
+    const gx = Math.max(30, Math.round(bw / 8));
+    const gy = Math.max(30, Math.round(bh / 6));
+    for (let x = b.minX; x <= b.maxX; x += gx) {
+      ctx.beginPath(); ctx.moveTo(x, b.minY); ctx.lineTo(x, b.maxY); ctx.stroke();
+    }
+    for (let y = b.minY; y <= b.maxY; y += gy) {
+      ctx.beginPath(); ctx.moveTo(b.minX, y); ctx.lineTo(b.maxX, y); ctx.stroke();
+    }
+  } else if (pattern === "diamonds") {
+    const s = Math.max(24, Math.round(bw / 12));
+    for (let y = b.minY; y < b.maxY + s; y += s / 2) {
+      for (let x = b.minX; x < b.maxX + s; x += s) {
+        ctx.beginPath();
+        ctx.moveTo(x + s / 2, y);
+        ctx.lineTo(x + s, y + s / 2);
+        ctx.lineTo(x + s / 2, y + s);
+        ctx.lineTo(x, y + s / 2);
+        ctx.closePath();
+        ctx.stroke();
+      }
+    }
+  } else if (pattern === "botanical") {
+    let seed = 7;
+    const rand = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
+    for (let i = 0; i < 60; i++) {
+      const x = b.minX + rand() * bw;
+      const y = b.minY + rand() * bh;
+      const r = 3 + rand() * 5;
+      ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(x, y + r); ctx.lineTo(x, y + r + 10); ctx.stroke();
+    }
+  } else if (pattern === "herringbone") {
+    const s = Math.max(16, Math.round(bw / 16));
+    for (let y = b.minY - s; y < b.maxY + s; y += s / 2) {
+      for (let x = b.minX - s; x < b.maxX + s; x += s) {
+        const off = ((x + y) / s) % 2 === 0 ? 1 : -1;
+        ctx.beginPath();
+        ctx.moveTo(x, y);
+        ctx.lineTo(x + s * 0.7 * off, y + s * 0.7);
+        ctx.lineTo(x, y + s * 1.4);
+        ctx.stroke();
+      }
+    }
+  } else if (pattern === "trellis") {
+    const s = Math.max(28, Math.round(bw / 10));
+    for (let y = b.minY; y < b.maxY + s; y += s) {
+      for (let x = b.minX; x < b.maxX + s; x += s) {
+        ctx.beginPath();
+        ctx.moveTo(x, y + s / 2); ctx.lineTo(x + s / 2, y); ctx.lineTo(x + s, y + s / 2); ctx.lineTo(x + s / 2, y + s);
+        ctx.closePath(); ctx.stroke();
+        ctx.beginPath(); ctx.arc(x + s / 2, y + s / 2, s * 0.14, 0, Math.PI * 2); ctx.stroke();
+      }
+    }
+  }
+  ctx.restore();
+}
+
 export default function RoomVisualizer() {
   const navigate = useNavigate();
+  const canvasWrapRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const baseCanvasRef = useRef<HTMLCanvasElement>(document.createElement("canvas"));
   const layerCanvasRef = useRef<HTMLCanvasElement>(document.createElement("canvas"));
@@ -207,15 +418,20 @@ export default function RoomVisualizer() {
   const masksRef = useRef<Record<SurfaceKey, Uint8Array | null>>({ wall: null, ceiling: null, floor: null });
   const historyRef = useRef<HistoryEntry[]>([]);
   const drawingRef = useRef(false);
+  const dragRef = useRef<{ id: number; dx: number; dy: number } | null>(null);
+  const furnitureIdRef = useRef(1);
 
   const [hasImage, setHasImage] = useState(false);
   const [activeSurface, setActiveSurface] = useState<SurfaceKey>("wall");
-  const [tool, setTool] = useState<ToolMode>("wand");
+  const [tool, setTool] = useState<ToolMode>("brush");
   const [tolerance, setTolerance] = useState(34);
   const [brushSize, setBrushSize] = useState(36);
+  const [softEdge, setSoftEdge] = useState(true);
   const [compare, setCompare] = useState(false);
   const [splitPct, setSplitPct] = useState(50);
   const [statusMsg, setStatusMsg] = useState("Pick a sample room or upload your own photo to start.");
+  const [furniture, setFurniture] = useState<FurnitureItem[]>([]);
+  const [selFurniture, setSelFurniture] = useState<number | null>(null);
 
   const [surfaces, setSurfaces] = useState<Record<SurfaceKey, SurfaceState>>({
     wall: { color: "#C8B59B", opacity: 0.72, blend: "multiply", pattern: "none" },
@@ -250,10 +466,12 @@ export default function RoomVisualizer() {
       const b = parseInt(hex.slice(4, 6), 16) || 155;
       const alpha = Math.round(surf.opacity * 255);
 
+      // masks now store coverage 0-255 (soft brush edges)
       for (let i = 0; i < w * h; i++) {
-        if (mask[i]) {
+        const cov = mask[i];
+        if (cov > 0) {
           const p = i * 4;
-          d[p] = r; d[p + 1] = g; d[p + 2] = b; d[p + 3] = alpha;
+          d[p] = r; d[p + 1] = g; d[p + 2] = b; d[p + 3] = Math.round(alpha * (cov / 255));
         }
       }
       layerCtx.putImageData(imgData, 0, 0);
@@ -263,17 +481,18 @@ export default function RoomVisualizer() {
       outCtx.drawImage(layerCanvasRef.current, 0, 0);
       outCtx.restore();
 
-      if ((key === "ceiling" || key === "floor") && surf.pattern !== "none") {
+      if (surf.pattern !== "none") {
         const patCanvas = document.createElement("canvas");
         patCanvas.width = w;
         patCanvas.height = h;
         const pCtx = patCanvas.getContext("2d");
         if (pCtx) {
           if (key === "ceiling") drawCeilingPattern(pCtx, surf.pattern as CeilingPattern, bounds);
-          else drawFloorPattern(pCtx, surf.pattern as FloorPattern, bounds);
+          else if (key === "floor") drawFloorPattern(pCtx, surf.pattern as FloorPattern, bounds);
+          else drawWallpaper(pCtx, surf.pattern as WallPattern, bounds);
           const pImg = pCtx.getImageData(0, 0, w, h);
           for (let i = 0; i < w * h; i++) {
-            if (!mask[i]) pImg.data[i * 4 + 3] = 0;
+            if (mask[i] < 128) pImg.data[i * 4 + 3] = 0;
           }
           pCtx.putImageData(pImg, 0, 0);
           outCtx.drawImage(patCanvas, 0, 0);
@@ -381,18 +600,41 @@ export default function RoomVisualizer() {
     renderComposite();
   };
 
-  const paintBrush = (cx: number, cy: number, erase: boolean) => {
+  const stamp = (mask: Uint8Array, cx: number, cy: number, r: number, value: number, w: number, h: number) => {
+    for (let y = Math.max(0, Math.floor(cy - r)); y <= Math.min(h - 1, Math.ceil(cy + r)); y++) {
+      for (let x = Math.max(0, Math.floor(cx - r)); x <= Math.min(w - 1, Math.ceil(cx + r)); x++) {
+        const d = Math.hypot(x - cx, y - cy);
+        if (d <= r) {
+          const idx = y * w + x;
+          if (value === 0) {
+            mask[idx] = 0;
+          } else {
+            const falloff = softEdge ? Math.max(0, 1 - d / r) : 1;
+            const v = Math.round(value * Math.max(falloff, 0.15));
+            if (v > mask[idx]) mask[idx] = v;
+          }
+        }
+      }
+    }
+  };
+
+  const paintBrush = (cx: number, cy: number, erase: boolean, spray: boolean) => {
     const mask = masksRef.current[activeSurface];
     const { w, h } = dimsRef.current;
     if (!mask || !w || !h) return;
     const r = Math.round(brushSize / 2);
-    const rSq = r * r;
-    for (let y = Math.max(0, Math.round(cy) - r); y <= Math.min(h - 1, Math.round(cy) + r); y++) {
-      const dy = y - cy;
-      for (let x = Math.max(0, Math.round(cx) - r); x <= Math.min(w - 1, Math.round(cx) + r); x++) {
-        const dx = x - cx;
-        if (dx * dx + dy * dy <= rSq) mask[y * w + x] = erase ? 0 : 255;
+    const val = erase ? 0 : 255;
+    if (spray) {
+      // spray: ~140 droplets inside radius, each a tiny stamp
+      let seed = Date.now() % 2147483647;
+      const rand = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
+      for (let i = 0; i < 140; i++) {
+        const a = rand() * Math.PI * 2;
+        const d = Math.sqrt(rand()) * r;
+        stamp(mask, cx + Math.cos(a) * d, cy + Math.sin(a) * d, Math.max(1.5, r * 0.12), val, w, h);
       }
+    } else {
+      stamp(mask, cx, cy, r, val, w, h);
     }
     renderComposite();
   };
@@ -448,6 +690,8 @@ export default function RoomVisualizer() {
       floor: new Uint8Array(w * h),
     };
     historyRef.current = [];
+    setFurniture([]);
+    setSelFurniture(null);
     setSurfaces((prev) => ({
       ...prev,
       wall: { ...prev.wall, pattern: "none" },
@@ -465,7 +709,8 @@ export default function RoomVisualizer() {
   };
 
   const handleAttach = () => {
-    const summary = `Room Visualizer Spec — Walls: ${surfaces.wall.color} (${Math.round(surfaces.wall.opacity * 100)}%), Ceiling: ${surfaces.ceiling.color} + ${surfaces.ceiling.pattern}, Floor: ${surfaces.floor.color} + ${surfaces.floor.pattern}.`;
+    const furnList = furniture.map((f) => `${FURNITURE.find((d) => d.id === f.type)?.label ?? f.type}@${Math.round(f.x)}%,${Math.round(f.y)}%`).join("; ");
+    const summary = `Room Visualizer Spec — Walls: ${surfaces.wall.color} (${Math.round(surfaces.wall.opacity * 100)}%) ${surfaces.wall.pattern !== "none" ? `+ ${surfaces.wall.pattern} wallpaper` : ""}, Ceiling: ${surfaces.ceiling.color} + ${surfaces.ceiling.pattern}, Floor: ${surfaces.floor.color} + ${surfaces.floor.pattern}.${furnList ? ` Furniture: ${furnList}.` : ""}`;
     sessionStorage.setItem(
       "sharma_room_design",
       JSON.stringify({
@@ -473,7 +718,7 @@ export default function RoomVisualizer() {
         floor: surfaces.floor.color,
         backWall: surfaces.wall.color,
         sideWall: surfaces.wall.color,
-        wallTexture: "custom paint",
+        wallTexture: surfaces.wall.pattern !== "none" ? `${surfaces.wall.pattern} wallpaper` : "custom paint",
         ceilingStyle: surfaces.ceiling.pattern,
         floorMat: surfaces.floor.pattern,
         hasPhoto: hasImage,
@@ -483,6 +728,42 @@ export default function RoomVisualizer() {
     navigate("/contact");
   };
 
+  const addFurniture = (type: string) => {
+    const id = furnitureIdRef.current++;
+    setFurniture((f) => [...f, { id, type, x: 30 + Math.random() * 30, y: 55 + Math.random() * 20, scale: 1 }]);
+    setSelFurniture(id);
+  };
+
+  const moveFurniture = (id: number, x: number, y: number) =>
+    setFurniture((f) => f.map((it) => (it.id === id ? { ...it, x: Math.min(95, Math.max(2, x)), y: Math.min(95, Math.max(2, y)) } : it)));
+
+  const onFurniturePointerDown = (e: React.PointerEvent, id: number) => {
+    e.stopPropagation();
+    setSelFurniture(id);
+    const wrap = canvasWrapRef.current;
+    const item = furniture.find((f) => f.id === id);
+    if (!wrap || !item) return;
+    const rect = wrap.getBoundingClientRect();
+    dragRef.current = {
+      id,
+      dx: ((e.clientX - rect.left) / rect.width) * 100 - item.x,
+      dy: ((e.clientY - rect.top) / rect.height) * 100 - item.y,
+    };
+    (e.target as HTMLElement).setPointerCapture(e.pointerId);
+  };
+
+  const onFurniturePointerMove = (e: React.PointerEvent) => {
+    const drag = dragRef.current;
+    const wrap = canvasWrapRef.current;
+    if (!drag || !wrap) return;
+    const rect = wrap.getBoundingClientRect();
+    const x = ((e.clientX - rect.left) / rect.width) * 100 - drag.dx;
+    const y = ((e.clientY - rect.top) / rect.height) * 100 - drag.dy;
+    moveFurniture(drag.id, x, y);
+  };
+
+  const onFurniturePointerUp = () => { dragRef.current = null; };
+
   const active = surfaces[activeSurface];
 
   return (
@@ -490,7 +771,7 @@ export default function RoomVisualizer() {
       <SectionHeading
         eyebrow="Interactive Room Studio"
         title={<>Paint your room. <span className="gold-text italic">See it first.</span></>}
-        subtitle="Upload a photo of your room, click any wall, ceiling or floor to select it, then repaint and restyle — live."
+        subtitle="Upload a photo of your room, click any wall, ceiling or floor to select it, then repaint, wallpaper and restyle — live."
       />
 
       <Reveal className="mt-14">
@@ -513,7 +794,6 @@ export default function RoomVisualizer() {
           </div>
         </div>
 
-        {/* sample rooms */}
         <div className="mt-5 flex items-center gap-2 overflow-x-auto pb-1">
           {SAMPLE_IMAGES.map((s) => (
             <button key={s.id} onClick={() => loadImageSrc(s.src, s.label)} className="flex items-center gap-2 px-3 py-1.5 rounded-xl border border-white/10 bg-coal/50 text-xs font-medium whitespace-nowrap text-cream/80 hover:border-gold/50 transition-colors">
@@ -524,29 +804,65 @@ export default function RoomVisualizer() {
         </div>
 
         <div className="mt-6 grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-          {/* canvas */}
+          {/* canvas + furniture overlay */}
           <div className="lg:col-span-8 space-y-3">
-            <div className="relative bg-ink/40 rounded-3xl border border-white/10 overflow-hidden select-none">
+            <div ref={canvasWrapRef} className="relative bg-ink/40 rounded-3xl border border-white/10 overflow-hidden select-none">
               <canvas
                 ref={canvasRef}
-                className="w-full h-auto block cursor-crosshair max-h-[600px] object-contain mx-auto"
+                className="w-full h-auto block cursor-crosshair max-h-[600px] object-contain"
                 onMouseDown={(e) => {
                   const pt = getCoords(e.clientX, e.clientY);
-                  if (tool === "wand") floodSelect(pt.x, pt.y);
-                  else {
+                  if (tool === "wand") {
+                    pushHistory(activeSurface);
+                    floodSelect(pt.x, pt.y);
+                  } else {
                     pushHistory(activeSurface);
                     drawingRef.current = true;
-                    paintBrush(pt.x, pt.y, tool === "erase");
+                    paintBrush(pt.x, pt.y, tool === "erase", tool === "spray");
                   }
                 }}
                 onMouseMove={(e) => {
+                  if (dragRef.current) return;
                   if (!drawingRef.current || tool === "wand") return;
                   const pt = getCoords(e.clientX, e.clientY);
-                  paintBrush(pt.x, pt.y, tool === "erase");
+                  paintBrush(pt.x, pt.y, tool === "erase", tool === "spray");
                 }}
                 onMouseUp={() => { drawingRef.current = false; }}
                 onMouseLeave={() => { drawingRef.current = false; }}
               />
+              {/* furniture overlay */}
+              {furniture.map((f) => {
+                const def = FURNITURE.find((d) => d.id === f.type);
+                if (!def) return null;
+                return (
+                  <div
+                    key={f.id}
+                    onPointerDown={(e) => onFurniturePointerDown(e, f.id)}
+                    onPointerMove={onFurniturePointerMove}
+                    onPointerUp={onFurniturePointerUp}
+                    className="absolute cursor-grab active:cursor-grabbing touch-none"
+                    style={{
+                      left: `${f.x}%`,
+                      top: `${f.y}%`,
+                      width: `${f.scale * 22}%`,
+                      transform: "translate(-50%, -50%)",
+                      zIndex: selFurniture === f.id ? 20 : 10,
+                    }}
+                  >
+                    <svg viewBox="0 0 160 112" className="w-full h-auto drop-shadow-lg pointer-events-none">
+                      {def.svg}
+                    </svg>
+                    {selFurniture === f.id && (
+                      <div className="absolute -top-7 left-1/2 -translate-x-1/2 flex items-center gap-1 bg-ink/90 border border-gold/50 rounded-lg px-2 py-1 pointer-events-auto" onPointerDown={(e) => e.stopPropagation()}>
+                        <button onClick={() => setFurniture((fs) => fs.map((it) => it.id === f.id ? { ...it, scale: Math.max(0.4, it.scale - 0.15) } : it))} className="text-gold text-xs px-1 font-bold">−</button>
+                        <span className="text-[10px] text-cream/70 w-8 text-center">{Math.round(f.scale * 100)}%</span>
+                        <button onClick={() => setFurniture((fs) => fs.map((it) => it.id === f.id ? { ...it, scale: Math.min(2.5, it.scale + 0.15) } : it))} className="text-gold text-xs px-1 font-bold">+</button>
+                        <button onClick={() => { setFurniture((fs) => fs.filter((it) => it.id !== f.id)); setSelFurniture(null); }} className="text-red-400 text-xs px-1"><Trash2 size={12} /></button>
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
               {compare && (
                 <div className="absolute top-0 bottom-0 w-0.5 bg-gold shadow pointer-events-none" style={{ left: `${splitPct}%` }} />
               )}
@@ -559,11 +875,14 @@ export default function RoomVisualizer() {
               {compare && (
                 <input type="range" min={5} max={95} value={splitPct} onChange={(e) => setSplitPct(Number(e.target.value))} className="w-40 accent-gold" />
               )}
+              {furniture.length > 0 && (
+                <span className="ml-auto text-[11px] text-sand/50">{furniture.length} furniture piece{furniture.length > 1 ? "s" : ""} — drag to move, click to resize</span>
+              )}
             </div>
           </div>
 
           {/* controls */}
-          <aside className="lg:col-span-4 bg-coal/50 rounded-3xl border border-white/10 p-5 space-y-5 self-start">
+          <aside className="lg:col-span-4 bg-coal/50 rounded-3xl border border-white/10 p-5 space-y-5 self-start max-h-[80vh] overflow-y-auto">
             <div className="grid grid-cols-3 gap-1.5 bg-ink/60 p-1 rounded-xl">
               {(["wall", "ceiling", "floor"] as SurfaceKey[]).map((k) => (
                 <button key={k} onClick={() => setActiveSurface(k)} className={`py-2 rounded-lg text-xs font-semibold capitalize transition-colors ${activeSurface === k ? "bg-gold text-ink" : "text-sand/60 hover:text-cream"}`}>
@@ -572,13 +891,14 @@ export default function RoomVisualizer() {
               ))}
             </div>
 
-            <div className="grid grid-cols-3 gap-1.5">
+            <div className="grid grid-cols-4 gap-1.5">
               {([
                 { id: "wand", label: "Smart Click", Icon: Wand2 },
                 { id: "brush", label: "Brush", Icon: Brush },
+                { id: "spray", label: "Spray", Icon: SprayCan },
                 { id: "erase", label: "Erase", Icon: Eraser },
               ] as const).map(({ id, label, Icon }) => (
-                <button key={id} onClick={() => setTool(id)} className={`py-2 rounded-xl border text-xs font-semibold flex flex-col items-center gap-1 transition-all ${tool === id ? "bg-gold text-ink border-gold" : "border-white/10 text-sand/70 hover:border-gold/40"}`}>
+                <button key={id} onClick={() => setTool(id)} className={`py-2 rounded-xl border text-[11px] font-semibold flex flex-col items-center gap-1 transition-all ${tool === id ? "bg-gold text-ink border-gold" : "border-white/10 text-sand/70 hover:border-gold/40"}`}>
                   <Icon className="w-4 h-4" /> {label}
                 </button>
               ))}
@@ -590,10 +910,24 @@ export default function RoomVisualizer() {
                 <input type="range" min={10} max={90} value={tolerance} onChange={(e) => setTolerance(Number(e.target.value))} className="w-full accent-gold" />
               </label>
             ) : (
-              <label className="block text-xs space-y-1 text-sand/70">
-                <span className="flex justify-between"><span>Brush Size</span><strong className="text-cream">{brushSize}px</strong></span>
-                <input type="range" min={12} max={85} value={brushSize} onChange={(e) => setBrushSize(Number(e.target.value))} className="w-full accent-gold" />
-              </label>
+              <div className="space-y-2">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs text-sand/70">Brush Size</span>
+                  <div className="flex gap-1">
+                    {BRUSH_PRESETS.map((p) => (
+                      <button key={p.label} onClick={() => setBrushSize(p.size)}
+                        className={`w-7 h-7 rounded-lg text-xs font-bold transition-all ${brushSize === p.size ? "bg-gold text-ink" : "bg-ink/60 border border-white/10 text-sand/70"}`}>
+                        {p.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                <input type="range" min={8} max={120} value={brushSize} onChange={(e) => setBrushSize(Number(e.target.value))} className="w-full accent-gold" />
+                <label className="flex items-center gap-2 text-xs text-sand/70 cursor-pointer">
+                  <input type="checkbox" checked={softEdge} onChange={(e) => setSoftEdge(e.target.checked)} className="accent-gold" />
+                  Soft edge (feathered)
+                </label>
+              </div>
             )}
 
             <div className="space-y-2.5 pt-3 border-t border-white/10">
@@ -616,6 +950,29 @@ export default function RoomVisualizer() {
                 <option value="color">True Hue (Color)</option>
               </select>
             </div>
+
+            {activeSurface === "wall" && (
+              <div className="space-y-2 pt-3 border-t border-white/10">
+                <div className="text-xs font-semibold uppercase tracking-wider text-sand/60">Wallpaper Designs</div>
+                <div className="grid grid-cols-2 gap-1.5">
+                  {WALLPAPERS.map((wp) => (
+                    <button
+                      key={wp.id}
+                      onClick={() => {
+                        const mask = masksRef.current.wall;
+                        if (mask && !getMaskBounds(mask, dimsRef.current.w, dimsRef.current.h)) {
+                          autoBand("wall", Math.round(dimsRef.current.h * 0.2), Math.round(dimsRef.current.h * 0.72));
+                        }
+                        updateSurface({ pattern: wp.id });
+                      }}
+                      className={`px-2.5 py-2 rounded-lg border text-[11px] font-semibold text-left transition-all ${active.pattern === wp.id ? "bg-gold text-ink border-gold" : "border-white/10 bg-ink/50 text-sand/75 hover:border-gold/40"}`}
+                    >
+                      {wp.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
 
             {activeSurface === "ceiling" && (
               <div className="space-y-2 pt-3 border-t border-white/10">
@@ -662,6 +1019,23 @@ export default function RoomVisualizer() {
                 </div>
               </div>
             )}
+
+            {/* furniture */}
+            <div className="space-y-2 pt-3 border-t border-white/10">
+              <div className="text-xs font-semibold uppercase tracking-wider text-sand/60">Place Furniture</div>
+              <div className="grid grid-cols-3 gap-1.5">
+                {FURNITURE.map((f) => (
+                  <button
+                    key={f.id}
+                    onClick={() => addFurniture(f.id)}
+                    className="px-2 py-2 rounded-lg border border-white/10 bg-ink/50 text-[11px] font-medium text-sand/75 hover:border-gold/50 hover:text-gold transition-all"
+                  >
+                    {f.label}
+                  </button>
+                ))}
+              </div>
+              <p className="text-[10px] text-sand/40">Click to add — drag to position, click piece to resize/remove.</p>
+            </div>
 
             <button onClick={handleAttach} className="btn-gold w-full">
               Send Spec to Inquiry <ArrowRight size={16} />
