@@ -71,8 +71,21 @@ export interface AdminStats {
   testimonials: number;
   projects: number;
   services: number;
+  estimates: number;
   new_enquiries: number;
   pending_bookings: number;
+}
+
+export interface EstimateRequest {
+  id: number;
+  scope: string;
+  tier: string;
+  area: number;
+  addons: string[];
+  total: number;
+  market_total: number;
+  timeline: string;
+  created_at: string;
 }
 
 export interface Enquiry {
@@ -121,6 +134,8 @@ export const api = {
   createEnquiry: (data: { name: string; email: string; phone?: string; service_id?: number | null; message: string }) =>
     request("/enquiries", { method: "POST", body: JSON.stringify(data) }),
   getTestimonials: () => request<Testimonial[]>("/testimonials"),
+  createEstimate: (data: { scope: string; tier: string; area: number; addons: string[]; total: number; market_total: number; timeline: string }) =>
+    request<EstimateRequest>("/estimates", { method: "POST", body: JSON.stringify(data) }),
   createTestimonial: (data: { name: string; flat_detail: string; rating: number; text: string }) =>
     request<Testimonial>("/testimonials", { method: "POST", body: JSON.stringify(data) }),
 
@@ -146,6 +161,7 @@ export const api = {
   getAdminEnquiries: () => request<Enquiry[]>("/admin/enquiries"),
   getAdminBookings: () => request<Booking[]>("/admin/bookings"),
   getAdminTestimonials: () => request<Testimonial[]>("/admin/testimonials"),
+  getAdminEstimates: () => request<EstimateRequest[]>("/estimates"),
   updateEnquiryStatus: (id: number, status: string) =>
     request(`/admin/enquiries/${id}`, { method: "PATCH", body: JSON.stringify({ status }) }),
   updateBookingStatus: (id: number, status: string) =>

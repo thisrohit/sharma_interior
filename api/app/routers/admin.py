@@ -3,7 +3,7 @@ from sqlalchemy.orm import Session
 
 from ..database import get_db
 from ..deps import get_admin_user
-from ..models import Booking, Enquiry, Project, ProjectUpdate, Service, Testimonial, User
+from ..models import Booking, Enquiry, EstimateRequest, Project, ProjectUpdate, Service, Testimonial, User
 from ..schemas import (
     AdminStats,
     BookingOut,
@@ -29,6 +29,7 @@ def admin_stats(_admin: User = Depends(get_admin_user), db: Session = Depends(ge
         testimonials=db.query(Testimonial).count(),
         projects=db.query(Project).count(),
         services=db.query(Service).count(),
+        estimates=db.query(EstimateRequest).count(),
         new_enquiries=db.query(Enquiry).filter(Enquiry.status == "new").count(),
         pending_bookings=db.query(Booking).filter(Booking.status == "pending").count(),
     )

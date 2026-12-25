@@ -69,6 +69,20 @@ class ProjectUpdate(Base):
     project: Mapped[Project] = relationship(back_populates="updates")
 
 
+class EstimateRequest(Base):
+    __tablename__ = "estimate_requests"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    scope: Mapped[str] = mapped_column(String(120))
+    tier: Mapped[str] = mapped_column(String(60))
+    area: Mapped[int] = mapped_column(Integer)
+    addons: Mapped[list] = mapped_column(JSON, default=list)
+    total: Mapped[int] = mapped_column(Integer)  # our indicative price (INR)
+    market_total: Mapped[int] = mapped_column(Integer)  # typical market rate (INR)
+    timeline: Mapped[str] = mapped_column(String(40))
+    created_at: Mapped[dt.datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
 class Testimonial(Base):
     __tablename__ = "testimonials"
 
