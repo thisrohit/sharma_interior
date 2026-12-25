@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
-import { CheckCircle2, Send, MapPin, Phone, Mail, Clock, Calculator } from "lucide-react";
+import { CheckCircle2, Send, MapPin, Phone, Mail, Clock, Calculator, Palette } from "lucide-react";
 import { api, type Service } from "../lib/api";
 import { SectionHeading } from "../components/SectionHeading";
 import { Reveal } from "../components/Reveal";
@@ -28,6 +28,7 @@ export default function Contact() {
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [estimate, setEstimate] = useState<EstimateSummary | null>(null);
+  const [roomDesign, setRoomDesign] = useState<Record<string, unknown> | null>(null);
 
   const { register, handleSubmit, reset, formState: { errors } } = useForm<FormValues>();
 
@@ -41,12 +42,23 @@ export default function Contact() {
         /* ignore */
       }
     }
+    const rawDesign = sessionStorage.getItem("sharma_room_design");
+    if (rawDesign) {
+      try {
+        setRoomDesign(JSON.parse(rawDesign));
+      } catch {
+        /* ignore */
+      }
+    }
   }, []);
 
   const onSubmit = async (data: FormValues) => {
     setSubmitting(true);
     setError(null);
     try {
+      const designBlock = roomDesign
+        ? `\n\n--- Room Design Preview ---\nCeiling: ${roomDesign.ceiling} (${roomDesign.ceilingStyle})\nFloor: ${roomDesign.floor} (${roomDesign.floorMat})\nBack Wall: ${roomDesign.backWall} (${roomDesign.wallTexture})\nSide Wall: ${roomDesign.sideWall} (${roomDesign.wallTexture})\nPhoto uploaded: ${roomDesign.hasPhoto ? "yes" : "no"}`
+        : "";
       const estimateBlock = estimate
         ? `\n\n--- Cost Estimate ---\nScope: ${estimate.scope}\nTier: ${estimate.tier}\nArea: ${estimate.area} sq.ft.\nAdd-ons: ${estimate.addons.join(", ") || "None"}\nTimeline: ${estimate.timeline}\nIndicative Total: ${estimate.total}`
         : "";
@@ -55,7 +67,7 @@ export default function Contact() {
         email: data.email,
         phone: data.phone || undefined,
         service_id: data.service_id ? Number(data.service_id) : null,
-        message: data.message + estimateBlock,
+        message: data.message + estimateBlock + designBlock,
       });
       setSent(true);
       reset();
@@ -78,6 +90,24 @@ export default function Contact() {
         {/* Form */}
         <Reveal>
           <div className="rounded-3xl border border-white/8 bg-coal/50 p-8 md:p-10">
+            {roomDesign && (
+              <div className="mb-6 flex items-start gap-3 rounded-xl border border-gold/30 bg-gold/5 p-4">
+                <Palette size={18} className="text-gold shrink-0 mt-0.5" />
+                <div className="text-sm">
+                  <p className="font-semibold text-gold">Room design attached</p>
+                  <p className="text-sand/75 mt-0.5">
+                    {String(roomDesign.ceilingStyle)} ceiling · {String(roomDesign.floorMat)} floor · {roomDesign.hasPhoto ? "photo uploaded" : "studio preview"}
+                  </p>
+                  <button
+                    type="button"
+                    className="text-xs text-sand/50 hover:text-gold mt-1 underline underline-offset-2"
+                    onClick={() => { sessionStorage.removeItem("sharma_room_design"); setRoomDesign(null); }}
+                  >
+                    Remove design
+                  </button>
+                </div>
+              </div>
+            )}
             {estimate && (
               <div className="mb-6 flex items-start gap-3 rounded-xl border border-gold/30 bg-gold/5 p-4">
                 <Calculator size={18} className="text-gold shrink-0 mt-0.5" />
