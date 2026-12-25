@@ -18,6 +18,7 @@ import Admin from "./pages/Admin";
 import ModularKitchen from "./pages/ModularKitchen";
 import Estimator from "./pages/Estimator";
 import ServiceShowcase from "./pages/ServiceShowcase";
+import RoomVisualizer from "./pages/RoomVisualizer";
 
 function ScrollToTop() {
   const { pathname } = useLocation();
@@ -72,6 +73,7 @@ export default function App() {
         <Route path="/modular-kitchen" element={<Layout><ModularKitchen /></Layout>} />
         <Route path="/estimator" element={<Layout><Estimator /></Layout>} />
         <Route path="/showcase/:key" element={<Layout><ServiceShowcase /></Layout>} />
+        <Route path="/room-visualizer" element={<Layout><RoomVisualizer /></Layout>} />
         <Route path="/about" element={<Layout><About /></Layout>} />
         <Route path="/contact" element={<Layout><Contact /></Layout>} />
         <Route path="/login" element={<Layout><Login /></Layout>} />

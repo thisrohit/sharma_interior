@@ -90,6 +90,9 @@ export default function Services() {
                 <Link to="/estimator" className="btn-ghost">
                   Estimate Cost
                 </Link>
+                <Link to="/room-visualizer" className="btn-ghost">
+                  Room Visualizer
+                </Link>
               </div>
             </div>
           </div>
