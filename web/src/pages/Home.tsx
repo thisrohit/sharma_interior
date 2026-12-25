@@ -346,6 +346,7 @@ export default function Home() {
             </p>
             <div className="mt-10 flex justify-center gap-4 flex-wrap">
               <Link to="/signup" className="btn-gold">Start Your Project <ArrowRight size={16} /></Link>
+              <Link to="/estimator" className="btn-ghost">Estimate Cost</Link>
               <Link to="/contact" className="btn-ghost">Send an Enquiry</Link>
             </div>
           </Reveal>
