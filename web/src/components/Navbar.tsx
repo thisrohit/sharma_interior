@@ -32,9 +32,12 @@ export function Navbar() {
       }`}
     >
       <nav className="mx-auto max-w-7xl px-6 flex items-center justify-between">
-        <Link to="/" className="flex items-center gap-3 group">
-          <span className="font-display text-2xl tracking-wide">
+        <Link to="/" className="flex flex-col group">
+          <span className="font-display text-2xl tracking-wide leading-none">
             Sharma<span className="gold-text"> Interior</span>
+          </span>
+          <span className="text-[10px] font-semibold uppercase tracking-[0.28em] text-sand/50 group-hover:text-gold transition-colors mt-1">
+            Design Studio &amp; Execution
           </span>
         </Link>
 

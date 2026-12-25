@@ -9,6 +9,9 @@ export function Footer() {
           <p className="font-display text-3xl">
             Sharma<span className="gold-text"> Interior</span>
           </p>
+          <p className="text-[11px] font-semibold uppercase tracking-[0.3em] text-gold/70 mt-1.5">
+            Design Studio &amp; Execution
+          </p>
           <p className="mt-4 text-sand/70 max-w-sm leading-relaxed">
             Design beyond spaces. We craft interiors that feel like home — whether it's a villa,
             a café, or the office you dream about.
