@@ -76,6 +76,22 @@ export interface AdminStats {
   pending_bookings: number;
 }
 
+export interface AgentOption {
+  n: number;
+  label: string;
+  kind: "color" | "pattern" | "furniture" | "image" | "clear" | string;
+  surface?: string;
+  hex?: string;
+  pattern?: string;
+  furniture_id?: string;
+  image_url?: string;
+}
+
+export interface AgentReply {
+  reply: string;
+  options: AgentOption[];
+}
+
 export interface EstimateRequest {
   id: number;
   scope: string;
@@ -136,6 +152,8 @@ export const api = {
   getTestimonials: () => request<Testimonial[]>("/testimonials"),
   createEstimate: (data: { scope: string; tier: string; area: number; addons: string[]; total: number; market_total: number; timeline: string }) =>
     request<EstimateRequest>("/estimates", { method: "POST", body: JSON.stringify(data) }),
+  chatAgent: (message: string) =>
+    request<AgentReply>("/agent/chat", { method: "POST", body: JSON.stringify({ message }) }),
   createTestimonial: (data: { name: string; flat_detail: string; rating: number; text: string }) =>
     request<Testimonial>("/testimonials", { method: "POST", body: JSON.stringify(data) }),
 

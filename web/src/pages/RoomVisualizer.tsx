@@ -11,7 +11,10 @@ import {
   Wand2,
   SprayCan,
   Trash2,
+  Sparkles,
+  Send,
 } from "lucide-react";
+import { api, type AgentOption } from "../lib/api";
 import { SectionHeading } from "../components/SectionHeading";
 import { Reveal } from "../components/Reveal";
 
@@ -40,6 +43,8 @@ interface FurnitureItem {
   x: number; // percent
   y: number; // percent
   scale: number;
+  img?: string;
+  label?: string;
 }
 
 const PAINT_SWATCHES = [
@@ -432,6 +437,13 @@ export default function RoomVisualizer() {
   const [statusMsg, setStatusMsg] = useState("Pick a sample room or upload your own photo to start.");
   const [furniture, setFurniture] = useState<FurnitureItem[]>([]);
   const [selFurniture, setSelFurniture] = useState<number | null>(null);
+  const [chatOpen, setChatOpen] = useState(false);
+  const [chatInput, setChatInput] = useState("");
+  const [chatBusy, setChatBusy] = useState(false);
+  const [messages, setMessages] = useState<{ role: "user" | "agent"; text: string; options?: AgentOption[] }[]>([
+    { role: "agent", text: "Hi! I'm your AI design assistant. Tell me what you'd like — e.g. \"paint walls sage green\", \"add a TV unit\", \"cove ceiling\", or \"show me modern bedroom ideas\"." },
+  ]);
+  const lastOptionsRef = useRef<AgentOption[]>([]);
 
   const [surfaces, setSurfaces] = useState<Record<SurfaceKey, SurfaceState>>({
     wall: { color: "#C8B59B", opacity: 0.72, blend: "multiply", pattern: "none" },
@@ -709,7 +721,7 @@ export default function RoomVisualizer() {
   };
 
   const handleAttach = () => {
-    const furnList = furniture.map((f) => `${FURNITURE.find((d) => d.id === f.type)?.label ?? f.type}@${Math.round(f.x)}%,${Math.round(f.y)}%`).join("; ");
+    const furnList = furniture.map((f) => `${f.label ?? FURNITURE.find((d) => d.id === f.type)?.label ?? f.type}@${Math.round(f.x)}%,${Math.round(f.y)}%`).join("; ");
     const summary = `Room Visualizer Spec — Walls: ${surfaces.wall.color} (${Math.round(surfaces.wall.opacity * 100)}%) ${surfaces.wall.pattern !== "none" ? `+ ${surfaces.wall.pattern} wallpaper` : ""}, Ceiling: ${surfaces.ceiling.color} + ${surfaces.ceiling.pattern}, Floor: ${surfaces.floor.color} + ${surfaces.floor.pattern}.${furnList ? ` Furniture: ${furnList}.` : ""}`;
     sessionStorage.setItem(
       "sharma_room_design",
@@ -728,10 +740,65 @@ export default function RoomVisualizer() {
     navigate("/contact");
   };
 
-  const addFurniture = (type: string) => {
+  const placeFurniture = (type: string, img?: string, label?: string) => {
     const id = furnitureIdRef.current++;
-    setFurniture((f) => [...f, { id, type, x: 30 + Math.random() * 30, y: 55 + Math.random() * 20, scale: 1 }]);
+    setFurniture((f) => [...f, { id, type, x: 30 + Math.random() * 30, y: 55 + Math.random() * 20, scale: img ? 0.9 : 1, img, label }]);
     setSelFurniture(id);
+  };
+
+  const addFurniture = (type: string) => placeFurniture(type);
+
+  const applyOption = (opt: AgentOption) => {
+    if (opt.kind === "color" && opt.surface && opt.hex) {
+      const s = opt.surface as SurfaceKey;
+      setSurfaces((prev) => ({ ...prev, [s]: { ...prev[s], color: opt.hex! } }));
+      setStatusMsg(`AI applied ${opt.hex} to ${s}.`);
+    } else if (opt.kind === "pattern" && opt.surface && opt.pattern) {
+      const s = opt.surface as SurfaceKey;
+      const mask = masksRef.current[s];
+      if (mask && !getMaskBounds(mask, dimsRef.current.w, dimsRef.current.h)) {
+        if (s === "ceiling") autoBand("ceiling", 0, Math.round(dimsRef.current.h * 0.24));
+        else if (s === "floor") autoBand("floor", Math.round(dimsRef.current.h * 0.72), dimsRef.current.h);
+        else autoBand("wall", Math.round(dimsRef.current.h * 0.2), Math.round(dimsRef.current.h * 0.72));
+      }
+      setSurfaces((prev) => ({ ...prev, [s]: { ...prev[s], pattern: opt.pattern! } }));
+      setStatusMsg(`AI applied ${opt.pattern} to ${s}.`);
+    } else if (opt.kind === "furniture" && opt.furniture_id) {
+      placeFurniture(opt.furniture_id);
+      setStatusMsg(`AI placed ${opt.furniture_id.replace("-", " ")}. Drag it to position.`);
+    } else if (opt.kind === "image" && opt.image_url) {
+      placeFurniture("web-design", opt.image_url, opt.label);
+      setStatusMsg("AI placed the design as a movable overlay — drag & resize to fit.");
+    } else if (opt.kind === "clear") {
+      handleReset();
+      setStatusMsg("AI cleared the canvas.");
+    }
+    setMessages((m) => [...m, { role: "agent", text: `Done — applied **${opt.label}**.` }]);
+  };
+
+  const sendChat = async () => {
+    const text = chatInput.trim();
+    if (!text || chatBusy) return;
+    setChatInput("");
+    // numeric shortcut: pick from last options
+    const num = parseInt(text, 10);
+    if (/^\d+$/.test(text) && lastOptionsRef.current.length >= num && num >= 1) {
+      const opt = lastOptionsRef.current[num - 1];
+      setMessages((m) => [...m, { role: "user", text }]);
+      applyOption(opt);
+      return;
+    }
+    setMessages((m) => [...m, { role: "user", text }]);
+    setChatBusy(true);
+    try {
+      const res = await api.chatAgent(text);
+      lastOptionsRef.current = res.options;
+      setMessages((m) => [...m, { role: "agent", text: res.reply, options: res.options.length ? res.options : undefined }]);
+    } catch {
+      setMessages((m) => [...m, { role: "agent", text: "Sorry, the design agent is unreachable right now. Try again in a moment." }]);
+    } finally {
+      setChatBusy(false);
+    }
   };
 
   const moveFurniture = (id: number, x: number, y: number) =>
@@ -833,7 +900,7 @@ export default function RoomVisualizer() {
               {/* furniture overlay */}
               {furniture.map((f) => {
                 const def = FURNITURE.find((d) => d.id === f.type);
-                if (!def) return null;
+                if (!def && !f.img) return null;
                 return (
                   <div
                     key={f.id}
@@ -849,9 +916,13 @@ export default function RoomVisualizer() {
                       zIndex: selFurniture === f.id ? 20 : 10,
                     }}
                   >
-                    <svg viewBox="0 0 160 112" className="w-full h-auto drop-shadow-lg pointer-events-none">
-                      {def.svg}
-                    </svg>
+                    {f.img ? (
+                      <img src={f.img} alt={f.label ?? "design"} className="w-full h-auto rounded-lg drop-shadow-lg pointer-events-none bg-ink/30" draggable={false} />
+                    ) : (
+                      <svg viewBox="0 0 160 112" className="w-full h-auto drop-shadow-lg pointer-events-none">
+                        {def!.svg}
+                      </svg>
+                    )}
                     {selFurniture === f.id && (
                       <div className="absolute -top-7 left-1/2 -translate-x-1/2 flex items-center gap-1 bg-ink/90 border border-gold/50 rounded-lg px-2 py-1 pointer-events-auto" onPointerDown={(e) => e.stopPropagation()}>
                         <button onClick={() => setFurniture((fs) => fs.map((it) => it.id === f.id ? { ...it, scale: Math.max(0.4, it.scale - 0.15) } : it))} className="text-gold text-xs px-1 font-bold">−</button>
@@ -865,6 +936,58 @@ export default function RoomVisualizer() {
               })}
               {compare && (
                 <div className="absolute top-0 bottom-0 w-0.5 bg-gold shadow pointer-events-none" style={{ left: `${splitPct}%` }} />
+              )}
+
+              {/* AI agent panel */}
+              <button
+                onClick={() => setChatOpen((o) => !o)}
+                className="absolute bottom-4 right-4 z-30 flex items-center gap-2 px-4 py-2.5 rounded-full bg-gold text-ink text-sm font-semibold shadow-lg hover:bg-gold-light transition-colors"
+              >
+                <Sparkles size={16} /> AI Designer
+              </button>
+              {chatOpen && (
+                <div className="absolute bottom-16 right-4 z-30 w-[340px] max-w-[calc(100%-2rem)] rounded-2xl border border-gold/30 bg-ink/95 backdrop-blur-md shadow-2xl flex flex-col overflow-hidden">
+                  <div className="px-4 py-3 border-b border-white/10 flex items-center justify-between">
+                    <p className="text-sm font-semibold text-gold flex items-center gap-2"><Sparkles size={15} /> AI Design Agent</p>
+                    <button onClick={() => setChatOpen(false)} className="text-sand/50 hover:text-cream text-lg leading-none">×</button>
+                  </div>
+                  <div className="flex-1 overflow-y-auto p-3 space-y-3 max-h-[320px] min-h-[200px]">
+                    {messages.map((m, i) => (
+                      <div key={i} className={m.role === "user" ? "text-right" : ""}>
+                        <div className={`inline-block max-w-[90%] rounded-xl px-3 py-2 text-xs leading-relaxed text-left ${m.role === "user" ? "bg-gold/15 text-cream" : "bg-white/5 text-sand/85"}`}>
+                          {m.text}
+                        </div>
+                        {m.options && m.options.length > 0 && (
+                          <div className="mt-1.5 space-y-1">
+                            {m.options.map((o) => (
+                              <button
+                                key={o.n}
+                                onClick={() => { applyOption(o); }}
+                                className="block w-full text-left text-[11px] px-2.5 py-1.5 rounded-lg border border-white/10 bg-ink/60 text-cream/85 hover:border-gold/50 hover:text-gold transition-colors"
+                              >
+                                <span className="text-gold font-bold mr-1.5">{o.n}.</span>{o.label}
+                              </button>
+                            ))}
+                            <p className="text-[10px] text-sand/40 pt-0.5">…or just type the number.</p>
+                          </div>
+                        )}
+                      </div>
+                    ))}
+                    {chatBusy && <p className="text-[11px] text-sand/50 animate-pulse">Thinking…</p>}
+                  </div>
+                  <div className="p-2.5 border-t border-white/10 flex gap-2">
+                    <input
+                      value={chatInput}
+                      onChange={(e) => setChatInput(e.target.value)}
+                      onKeyDown={(e) => e.key === "Enter" && sendChat()}
+                      placeholder='Try "add a tv unit" or "1"'
+                      className="flex-1 bg-ink/60 border border-white/10 rounded-lg px-3 py-2 text-xs text-cream placeholder:text-sand/40 focus:outline-none focus:border-gold/50"
+                    />
+                    <button onClick={sendChat} disabled={chatBusy} className="px-3 py-2 rounded-lg bg-gold text-ink hover:bg-gold-light transition-colors disabled:opacity-50">
+                      <Send size={14} />
+                    </button>
+                  </div>
+                </div>
               )}
             </div>
             <div className="bg-coal/50 rounded-2xl border border-white/10 px-4 py-3 flex items-center gap-4">
